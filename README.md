@@ -90,12 +90,12 @@ pnpm run build:win:relay:zip
 pnpm run build:mac:relay:dmg
 ```
 
-推送匹配 `v*` 的 Tag，或在 GitHub Actions 手动触发 [macOS 发布工作流](./.github/workflows/release-axiom-macos.yml)，即可自动构建 Apple Silicon 和 Intel 版 `.dmg` 并上传到对应的 GitHub Release。
+推送匹配 `v*` 的标签，或在 GitHub Actions 手动运行[统一发布工作流](./.github/workflows/release-axiom.yml)并保留默认选项，都会在云端构建 Windows x64 MSI、Windows x64 便携版 ZIP 和两种架构的 macOS DMG，并将四个文件自动上传到对应的 GitHub Release。
 
 ## 发布新版本与客户端检查更新
 
-1. 更新 [`package.json`](./package.json) 的 `version`，例如 `1.4.215`，然后在 Windows 上打包 MSI 和便携版 ZIP。
-2. 推送同版本的 Tag（例如 `v1.4.215`）以触发 macOS 打包。在 [Axiom Releases](https://github.com/RelayxAPI032/axiom/releases) 的对应版本中填写更新日志并上传两个 Windows 发行包。确认以下四个附件齐全。
+1. 更新 [`package.json`](./package.json) 的 `version`，例如 `1.4.215`。
+2. 推送对应标签（例如 `v1.4.215`），或在 GitHub Actions 手动运行发布工作流，选择 `platforms: all` 并启用 `publish_release`。手动运行时可以填写 `tag`，在分支上运行且留空时默认使用 `v` 加上 `package.json` 中的版本号。工作流会在云端构建以下四个发行包并上传至 [Axiom Releases](https://github.com/RelayxAPI032/axiom/releases)，无需本地打包或手动上传。
 
    | 平台                   | 发布附件                         |
    | ---------------------- | -------------------------------- |

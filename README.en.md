@@ -90,12 +90,12 @@ On macOS, run this command from the repository root to build a DMG.
 pnpm run build:mac:relay:dmg
 ```
 
-Push a tag matching `v*` or manually run the [macOS release workflow](./.github/workflows/release-axiom-macos.yml) in GitHub Actions to build and upload both Apple Silicon and Intel DMGs to the corresponding GitHub Release.
+Push a tag matching `v*` or manually run the [unified release workflow](./.github/workflows/release-axiom.yml) in GitHub Actions with the default settings. GitHub Actions builds the Windows x64 MSI, the Windows x64 portable ZIP, and both macOS DMGs in the cloud and uploads all four to the matching GitHub Release.
 
 ## Releasing New Versions & In-App Updates
 
-1. Update `version` in [`package.json`](./package.json), for example to `1.4.215`, then build the MSI and portable ZIP on Windows.
-2. Push the matching tag, such as `v1.4.215`, to trigger the macOS build. Add release notes and upload both Windows packages to the corresponding entry on [Axiom Releases](https://github.com/RelayxAPI032/axiom/releases). Confirm all four assets are attached.
+1. Update `version` in [`package.json`](./package.json), for example to `1.4.215`.
+2. Push the matching tag, such as `v1.4.215`, or run the release workflow manually in GitHub Actions with `platforms` set to `all` and `publish_release` enabled. On a manual run you can enter a `tag`. When running from a branch with `tag` blank, the workflow uses `v` followed by the `package.json` version. The workflow builds and uploads the four packages below to [Axiom Releases](https://github.com/RelayxAPI032/axiom/releases) without a local build or manual uploads.
 
    | Platform              | Release asset                    |
    | --------------------- | -------------------------------- |

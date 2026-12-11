@@ -4,11 +4,13 @@ import windowsPackageArchitecture from '../../../windows-package-architecture.cj
 const env = {
   ...process.env,
   ORCA_SKIP_MOBILE_WEB_BUNDLE: '1',
-  ORCA_RELAY_MSI_BUILD: '1'
+  ORCA_RELAY_MSI_BUILD: '1',
+  ORCA_BACKGROUND_LAUNCH: '1'
 }
 const arch = windowsPackageArchitecture.isWindowsArm64Build(env) ? '--arm64' : '--x64'
 const steps = [
   ['run', 'build:desktop:relay'],
+  ['run', 'build:native'],
   ['run', 'ensure:electron-runtime'],
   [
     'exec',

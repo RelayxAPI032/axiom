@@ -1,0 +1,135 @@
+name: Build & Release Axiom (Windows & macOS)
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (defaults to v plus the package.json version)'
+        type: string
+        required: false
+      platforms:
+        description: 'Target platforms to build'
+        type: choice
+        options: ['all', 'windows', 'macos']
+        default: 'all'
+      publish_release:
+        description: 'Upload built packages to the GitHub Release'
+        type: boolean
+        default: true
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    if: github.repository == 'RelayxAPI032/axiom' && (github.event_name == 'push' || inputs.platforms == 'all' || inputs.platforms == 'windows')
+    runs-on: windows-2022
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: package.json
+          cache: pnpm
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Cache Electron downloads
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/AppData/Local/electron/Cache
+            ~/AppData/Local/electron-builder/Cache
+          key: ${{ runner.os }}-${{ runner.arch }}-electron-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: ${{ runner.os }}-${{ runner.arch }}-electron-
+      - name: Install dependencies
+        shell: bash
+        run: pnpm install --frozen-lockfile
+        env:
+          ORCA_SKIP_MOBILE_WEB_BUNDLE: '1'
+      - name: Build slim Windows MSI and portable ZIP
+        shell: bash
+        run: |
+          pnpm run build:win:relay:msi
+          pnpm run build:win:relay:zip
+        env:
+          ORCA_SKIP_MOBILE_WEB_BUNDLE: '1'
+          ORCA_RELAY_MSI_BUILD: '1'
+          ORCA_BACKGROUND_LAUNCH: '1'
+          NODE_OPTIONS: --max-old-space-size=6144
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Upload Actions artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: axiom-windows-x64
+          path: |
+            dist/axiom-windows-setup.msi
+            dist/axiom-windows-x64-portable.zip
+          if-no-files-found: error
+          compression-level: 0
+      - name: Publish MSI and portable ZIP to GitHub Releases
+        if: github.event_name == 'push' || inputs.publish_release != false
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag || (github.ref_type == 'tag' && github.ref_name) || '' }}
+        shell: bash
+        run: |
+          TAG="${TAG:-v$(node -p "require('./package.json').version")}"
+          if ! gh release view -- "$TAG" >/dev/null 2>&1; then
+            gh release create --target "$GITHUB_SHA" --title "Axiom $TAG" --generate-notes -- "$TAG" || true
+          fi
+          gh release view -- "$TAG" >/dev/null
+          gh release upload --clobber -- "$TAG" "dist/axiom-windows-setup.msi" "dist/axiom-windows-x64-portable.zip"
+  build-macos:
+    if: github.repository == 'RelayxAPI032/axiom' && (github.event_name == 'push' || inputs.platforms == 'all' || inputs.platforms == 'macos')
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            arch: arm64
+          - os: macos-15-intel
+            arch: x64
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: package.json
+          cache: pnpm
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+        env:
+          ORCA_SKIP_MOBILE_WEB_BUNDLE: '1'
+      - name: Build slim macOS DMG
+        run: node config/scripts/desktop-distribution/macos/build-mac-relay-dmg.mjs --arch=${{ matrix.arch }}
+        env:
+          ORCA_SKIP_MOBILE_WEB_BUNDLE: '1'
+          ORCA_RELAY_MSI_BUILD: '1'
+          ORCA_BACKGROUND_LAUNCH: '1'
+          NODE_OPTIONS: --max-old-space-size=4096
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Upload Actions artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: axiom-macos-${{ matrix.arch }}
+          path: dist/axiom-macos-${{ matrix.arch }}.dmg
+          if-no-files-found: error
+          compression-level: 0
+      - name: Publish DMG to GitHub Releases
+        if: github.event_name == 'push' || inputs.publish_release != false
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag || (github.ref_type == 'tag' && github.ref_name) || '' }}
+        shell: bash
+        run: |
+          TAG="${TAG:-v$(node -p "require('./package.json').version")}"
+          if ! gh release view -- "$TAG" >/dev/null 2>&1; then
+            gh release create --target "$GITHUB_SHA" --title "Axiom $TAG" --generate-notes -- "$TAG" || true
+          fi
+          gh release view -- "$TAG" >/dev/null
+          gh release upload --clobber -- "$TAG" "dist/axiom-macos-${{ matrix.arch }}.dmg"
