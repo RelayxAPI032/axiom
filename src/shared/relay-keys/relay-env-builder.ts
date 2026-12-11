@@ -9,7 +9,10 @@ export function maskRelayApiKey(rawKey: string): string {
   return rawKey.length >= 12 ? `${rawKey.slice(0, 4)}${mask}${rawKey.slice(-4)}` : mask
 }
 
-export function buildRelayEnvForAgent(agent: string, apiKey: string | null): Record<string, string> {
+export function buildRelayEnvForAgent(
+  agent: string,
+  apiKey: string | null
+): Record<string, string> {
   const channel = resolveRelayChannelForAgent(agent)
   const { officialBaseUrl } = RELAY_CHANNEL_ENDPOINTS[channel]
   switch (channel) {

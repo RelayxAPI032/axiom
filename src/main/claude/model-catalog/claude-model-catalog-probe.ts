@@ -29,6 +29,12 @@ import {
   type ClaudeStructuredLaunchPartDeps
 } from '../structured/launch/claude-structured-launch-resolution'
 import { CLAUDE_DEFAULT_SETTING_SOURCES } from '../structured/launch/claude-discovery-options'
+import { isClaudeRelayEnvironment } from '../configuration/claude-rejected-api-key'
+import { readEnvironmentVariable } from '../../../shared/shell/launch/environment-overlay'
+import {
+  overlayAgentRelayEnvironment,
+  resolveLocalAgentRelayLaunch
+} from '../../runtime/agent-session/launch/structured-agent-launch-composition'
 import {
   resolveClaudeChildEnvSources,
   type ClaudeEnvDeps
@@ -59,6 +65,9 @@ async function skipWhileLoginRenewalDue(
   env: NodeJS.ProcessEnv,
   signal?: AbortSignal
 ): Promise<void> {
+  if (isClaudeRelayEnvironment(env) && readEnvironmentVariable(env, 'ANTHROPIC_API_KEY')) {
+    return
+  }
   if (await claudeLoginRenewalDue(env, undefined, signal)) {
     throw new AgentModelCatalogListingStoppedError('Claude login renewal is due')
   }
@@ -78,12 +87,15 @@ export async function runClaudeListing(
     discovery?: (launch: ClaudeCliLaunch) => Promise<readonly string[]>
   }
 ): Promise<string> {
+  const relay = await waitForPromiseWithSignal(resolveLocalAgentRelayLaunch('claude'), request.signal)
   // Explicitly pinning the default directory changes the CLI's Keychain identity.
   const { command, prefixArgs, env } = await waitForPromiseWithSignal(
-    resolveClaudeStructuredInvocation({ ...deps, signal: request.signal }, (base) => ({
-      ...base,
-      ...claudeConfigDirEnvPatch(request.accountHomePath, { env: base })
-    })),
+    resolveClaudeStructuredInvocation({ ...deps, signal: request.signal }, (base) =>
+      overlayAgentRelayEnvironment(
+        { ...base, ...claudeConfigDirEnvPatch(request.accountHomePath, { env: base }) },
+        relay.env
+      )
+    ),
     request.signal
   )
   const discoveryArgs = request.discovery
@@ -170,12 +182,19 @@ export function createClaudeModelCatalogProbe(
       ...(lookup === 'recover' ? {} : { refreshEnvironmentAfterMiss: undefined }),
       ...(launchDirectory ? { resolveWorkingDirectory: () => launchDirectory } : {})
     }
-    const sources = await resolveClaudeChildEnvSources(launchDeps)
+    const [sources, relay] = await Promise.all([
+      resolveClaudeChildEnvSources(launchDeps),
+      resolveLocalAgentRelayLaunch('claude')
+    ])
     assertStructuredAgentResolutionCurrent(operation)
     const configDir = requireLegacyAgentSessionAccountHome(accountHome).path
     const { command, prefixArgs, env, account } = await resolveClaudeStructuredInvocation(
       launchDeps,
-      (base) => ({ ...base, ...claudeConfigDirEnvPatch(configDir, { env: base }) }),
+      (base) =>
+        overlayAgentRelayEnvironment(
+          { ...base, ...claudeConfigDirEnvPatch(configDir, { env: base }) },
+          relay.env
+        ),
       sources
     )
     assertStructuredAgentResolutionCurrent(operation)

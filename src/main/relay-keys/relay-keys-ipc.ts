@@ -17,7 +17,8 @@ export function registerRelayKeysHandlers(): void {
   ipcMain.handle('relayKeys:deleteSlot', (_event, slotId: string) => service.deleteSlot(slotId))
   ipcMain.handle(
     'relayKeys:setActiveSlot',
-    (_event, channel: RelayChannelId, slotId: string | null) => service.setActiveSlot(channel, slotId)
+    (_event, channel: RelayChannelId, slotId: string | null) =>
+      service.setActiveSlot(channel, slotId)
   )
   ipcMain.handle(
     'relayKeys:setChannelMode',

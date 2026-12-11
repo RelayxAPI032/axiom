@@ -10,6 +10,10 @@ import {
 } from '../../../claude/structured/launch/claude-config-dir-pin'
 import { resolveClaudeStructuredLaunchHome } from '../../../claude/structured/launch/claude-structured-launch-home'
 import type { CommitMessageGenerationTarget } from '../../../text-generation/source-control-text-generation-types'
+import {
+  overlayAgentRelayEnvironment,
+  resolveLocalAgentRelayLaunch
+} from '../launch/structured-agent-launch-composition'
 
 /** Default naming follows the native account binding; explicit recipes retain CLI routing. */
 export async function chatNamingAgentTarget(
@@ -18,7 +22,11 @@ export async function chatNamingAgentTarget(
   resolveEnvironment: (agent: string) => Promise<Record<string, string>>,
   settings: Parameters<typeof resolveTuiAgentLaunchEnv>[1]
 ): Promise<CommitMessageGenerationTarget> {
-  let env = await resolveEnvironment(record.provider)
+  const [base, relay] = await Promise.all([
+    resolveEnvironment(record.provider),
+    resolveLocalAgentRelayLaunch(record.provider)
+  ])
+  let env = base
   const spec = acpLaunchSpecFor(record.provider)
   if (spec) {
     env = spec.account.environment(record.accountHome, env)
@@ -27,7 +35,7 @@ export async function chatNamingAgentTarget(
     for (const key of deleted) {
       targetEnv[key] = undefined
     }
-    return { kind: 'local', cwd, env: targetEnv }
+    return { kind: 'local', cwd, env: overlayAgentRelayEnvironment(targetEnv, relay.env) }
   }
   const home = requireLegacyAgentSessionAccountHome(record.accountHome)
   if (record.provider === 'claude') {
@@ -38,7 +46,15 @@ export async function chatNamingAgentTarget(
     )
     const path = await resolveClaudeStructuredLaunchHome(getClaudeProfileRouter(), env, home.path)
     const patch = claudeConfigDirEnvPatch(path, { env })
-    return { kind: 'local', cwd, env: { CLAUDE_CONFIG_DIR: undefined, ...env, ...patch } }
+    return {
+      kind: 'local',
+      cwd,
+      env: overlayAgentRelayEnvironment({ CLAUDE_CONFIG_DIR: undefined, ...env, ...patch }, relay.env)
+    }
   }
-  return { kind: 'local', cwd, env: { ...env, [home.variable]: home.path } }
+  return {
+    kind: 'local',
+    cwd,
+    env: overlayAgentRelayEnvironment({ ...env, [home.variable]: home.path }, relay.env)
+  }
 }

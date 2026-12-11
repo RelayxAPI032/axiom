@@ -10,6 +10,7 @@ import { getMobileSettingsPaneSearchEntries } from '@/components/settings/mobile
 import { getOrcaAccountSettingsSearchEntries } from '@/components/settings/accounts/orca/orca-account-settings-search'
 import { OrcaLogoSettingsIcon } from '@/components/settings/page/orca-logo-settings-icon'
 import { getOrchestrationPaneSearchEntries } from '@/components/settings/orchestration/orchestration-search'
+import { getRelayKeysPaneSearchEntries } from '@/components/settings/relay-keys/relay-keys-search'
 import { getVoicePaneSearchEntries } from '@/components/settings/voice/voice-pane-search'
 import { getWorkspaceCleanupSettingsSearchEntries } from '@/components/settings/workspace-cleanup/workspace-cleanup-settings-search'
 import { translate } from '@/i18n/i18n'
@@ -20,6 +21,7 @@ import {
   Bot,
   BrushCleaning,
   CircleUserRound,
+  KeyRound,
   Mic,
   MousePointerClick,
   Network,
@@ -40,7 +42,19 @@ export function buildCapabilitySettingsSections(
   t: Translate = translate
 ): SettingsNavSection[] {
   const showDesktopOnlySettings = !isWebClient
-  return [
+  const hiddenIds = ['computer-use', 'voice']
+  const sections: SettingsNavSection[] = [
+    {
+      id: 'relay-keys',
+      title: t('relayKeys.nav.title', 'Relay API Keys'),
+      description: t(
+        'relayKeys.nav.description',
+        'Manage API keys for https://ai.kvax.top across all agents.'
+      ),
+      icon: KeyRound,
+      searchEntries: getRelayKeysPaneSearchEntries(t),
+      group: 'capabilities'
+    },
     {
       id: 'agents',
       title: t('auto.hooks.useSettingsNavigationMetadata.b49abbd2f7', 'Agents'),
@@ -142,6 +156,7 @@ export function buildCapabilitySettingsSections(
         ]
       : [])
   ]
+  return sections.filter(({ id }) => !hiddenIds.includes(id))
 }
 
 export function buildSetupSettingsSections(
@@ -153,7 +168,8 @@ export function buildSetupSettingsSections(
   t: Translate = translate
 ): SettingsNavSection[] {
   const showDesktopOnlySettings = !isWebClient
-  return [
+  const hiddenIds = ['orca-account', 'mobile']
+  const sections: SettingsNavSection[] = [
     ...(showDesktopOnlySettings
       ? [
           {
@@ -249,4 +265,5 @@ export function buildSetupSettingsSections(
         ]
       : [])
   ]
+  return sections.filter(({ id }) => !hiddenIds.includes(id))
 }

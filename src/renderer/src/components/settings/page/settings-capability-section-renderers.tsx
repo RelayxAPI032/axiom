@@ -1,4 +1,5 @@
 import { runtimeTargetEnvironmentId } from '@/runtime/rpc/targets/runtime-client-target'
+import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
 import { AccountsPane } from '../accounts/AccountsPane'
 import { getProviderAccountsOwnerKey } from '@/runtime/provider-accounts/observations/runtime-provider-accounts-client'
 import { AgentsPane } from '../agents/AgentsPane'
@@ -6,6 +7,7 @@ import { AgentDefaultSurfaceSection } from '../agents/surfaces/AgentDefaultSurfa
 import { ComputerUsePane } from '../computer-use/ComputerUsePane'
 import { LinearAgentSkillPane } from '../skills/linear/LinearAgentSkillPane'
 import { OrchestrationPane } from '../orchestration/OrchestrationPane'
+import { RelayApiKeysPane } from '../relay-keys/RelayApiKeysPane'
 import { VoicePane } from '../voice/VoicePane'
 import { SettingsSection } from '../section-layout/SettingsSection'
 import { McpServersSettings } from '../mcp-servers/McpServersSettings'
@@ -15,6 +17,42 @@ import { wslHostDistroForTarget } from '@/runtime/provider-accounts/ownership/ws
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 import { getSettingsHostServerName, type SettingsRenderContext } from './settings-render-context'
+
+export function renderRelayKeysSettingsSection(
+  context: SettingsRenderContext,
+  t: Translate = translate
+): React.JSX.Element {
+  const { model, navigation, view } = context
+  const isWebClient = isPairedWebClientWindow()
+  return (
+    <SettingsSection
+      id="relay-keys"
+      title={t('relayKeys.nav.title', 'Relay API Keys')}
+      description={t(
+        'relayKeys.nav.description',
+        'Manage API keys for https://ai.kvax.top across all agents.'
+      )}
+      searchEntries={navigation.getSectionSearchEntries('relay-keys')}
+    >
+      {view.isSectionMounted('relay-keys') ? (
+        isWebClient ? (
+          <p className="text-sm text-muted-foreground">
+            {t('relayKeys.desktopOnly', 'Manage relay API keys in the KVAX Agent desktop app.')}
+          </p>
+        ) : (
+          <div className="space-y-4">
+            {model.settingsHostScope.target.kind === 'environment' ? (
+              <p className="text-sm text-muted-foreground">
+                {t('relayKeys.localStorage', 'These keys are stored on this computer.')}
+              </p>
+            ) : null}
+            <RelayApiKeysPane />
+          </div>
+        )
+      ) : null}
+    </SettingsSection>
+  )
+}
 
 export function renderAgentsSettingsSection(
   context: SettingsRenderContext,

@@ -39,6 +39,14 @@ import { inheritOmpLaunchEnvironment } from './omp-launch-environment'
 import { promoteAgentTeamsShimPath } from './path'
 import type { GetSelectedCodexHomePath } from './types'
 import { clearProviderPtyState } from '../provider/state-cleanup'
+import { buildRelayTerminalShellEnv } from '../../../../shared/relay-keys'
+import {
+  overlayEnvironmentVariables,
+  readEnvironmentVariable
+} from '../../../../shared/shell/launch/environment-overlay'
+import { getRelayKeysService } from '../../../relay-keys/relay-keys-service'
+import { resolveLocalAgentRelayLaunch } from '../../../runtime/agent-session/launch/structured-agent-launch-composition'
+import { moveCodexThreadIntoAccountHome } from '../../../codex/history/resume/codex-thread-account-move'
 
 export type PtySpawnCodexResumeDeps = {
   prepareCodexResumeHome: (args: PrepareCodexResumeHomeArgs) => PreparedCodexResumeHome | null
@@ -140,19 +148,50 @@ async function resolvePtySpawnHostEnvForAct(args: PtySpawnHostEnvArgs): Promise<
   const launchCommand = codexResumeLaunch.command
   const baseEnv = deps.stripSequencedStartupResumeArgv(args.env, codexResumeLaunch)
   const launchesCodex = args.launchAgent === 'codex'
+  const isWsl = shouldSkipCodexHomeEnvForWindowsShell(args.shellOverride, args.cwd)
+  const relayEligible =
+    !args.preAdopted && args.expectedWslDistro === null && target.runtime !== 'wsl' && !isWsl
+  const relayLaunch = relayEligible
+    ? await resolveLocalAgentRelayLaunch(args.launchAgent ?? 'codex')
+    : undefined
+  const shellRelayEnv =
+    relayEligible && !args.launchAgent
+      ? await getRelayKeysService().getTerminalShellInjectionEnv().catch(() => {
+          console.warn('[relay-keys] Could not read relay keys for terminal')
+          return buildRelayTerminalShellEnv({})
+        })
+      : undefined
+  const customShellCodexHome = !args.launchAgent
+    ? readEnvironmentVariable(baseEnv ?? {}, 'CODEX_HOME') ||
+      (process.env.CODEX_HOME !== process.env.ORCA_CODEX_HOME ? process.env.CODEX_HOME : undefined)
+    : undefined
+  const relayCodexHome = relayEligible
+    ? customShellCodexHome || relayLaunch?.managedCodexHome
+    : undefined
+  const providerRelayEnv = shellRelayEnv ?? relayLaunch?.env
+  const relayEnv = providerRelayEnv
+    ? {
+        ...providerRelayEnv,
+        ...(relayCodexHome ? { CODEX_HOME: relayCodexHome } : {}),
+        // The PTY provider also inherits its own environment.
+        ...(providerRelayEnv.ANTHROPIC_API_KEY ? { ANTHROPIC_AUTH_TOKEN: '' } : {})
+      }
+    : undefined
   const selectLaunchCodexHome = async (): Promise<string | null> =>
     (await deps.getSelectedCodexHomePath?.(target, baseEnv, { launchesCodex })) ?? null
-  let selectedCodexHomePath = !args.preAdopted
-    ? getCompatibleSelectedCodexHomePath(
-        target,
-        codexResumeHome
-          ? await deps.reconcileSharedRuntimeResumeHome(codexResumeHome, async () =>
-              getCompatibleSelectedCodexHomePath(target, await selectLaunchCodexHome())
-            )
-          : await selectLaunchCodexHome()
-      )
-    : null
-  if (!args.preAdopted && launchesCodex && !args.callerNamedSession) {
+  let selectedCodexHomePath =
+    relayCodexHome ??
+    (args.preAdopted
+      ? null
+      : getCompatibleSelectedCodexHomePath(
+          target,
+          codexResumeHome
+            ? await deps.reconcileSharedRuntimeResumeHome(codexResumeHome, async () =>
+                getCompatibleSelectedCodexHomePath(target, await selectLaunchCodexHome())
+              )
+            : await selectLaunchCodexHome()
+        ))
+  if (!relayCodexHome && !args.preAdopted && launchesCodex && !args.callerNamedSession) {
     const resolution = resolveCodexHomeAfterManagedAuthReadiness({
       selectedCodexHomePath,
       getSettings: () => deps.getSettings?.(),
@@ -174,6 +213,19 @@ async function resolvePtySpawnHostEnvForAct(args: PtySpawnHostEnvArgs): Promise<
     })
     selectedCodexHomePath = resolution instanceof Promise ? await resolution : resolution
   }
+  if (
+    launchesCodex &&
+    relayCodexHome &&
+    codexResumeHome &&
+    codexResumeLaunch.providerSession &&
+    !codexHomePathsEqual(relayCodexHome, codexResumeHome.codexHomePath)
+  ) {
+    await moveCodexThreadIntoAccountHome({
+      threadId: codexResumeLaunch.providerSession.id,
+      fromHome: codexResumeHome.codexHomePath,
+      toHome: relayCodexHome
+    })
+  }
   // Its pending check reads the home's state DB, which starts a stopped distro's UNC home (E9).
   if (
     launchesCodex &&
@@ -185,17 +237,19 @@ async function resolvePtySpawnHostEnvForAct(args: PtySpawnHostEnvArgs): Promise<
     await ensureCodexStateDbBackfillRecoveryStarted(selectedCodexHomePath)
   }
   args.mark?.('codex_home')
-  const isWsl = shouldSkipCodexHomeEnvForWindowsShell(args.shellOverride, args.cwd)
   const skipCodexHomeEnv = args.isDaemonHostSpawn && isWsl && !selectedCodexHomePath
   const ptySettings = args.isDaemonHostSpawn ? deps.getSettings?.() : undefined
   const hostEnv: PtySpawnHostEnv = {
     codexResumeLaunch,
     launchCommand,
     baseEnv,
-    env: baseEnv,
+    env: relayEnv
+      ? overlayEnvironmentVariables(baseEnv ?? {}, relayEnv, process.platform)
+      : baseEnv,
     selectedCodexHomePath,
     codexResumeHomeSelected: Boolean(
-      codexResumeHome && codexHomePathsEqual(selectedCodexHomePath, codexResumeHome.codexHomePath)
+      codexResumeHome &&
+      (relayCodexHome || codexHomePathsEqual(selectedCodexHomePath, codexResumeHome.codexHomePath))
     ),
     skipCodexHomeEnv,
     stripInheritedOrcaCodexHome:
@@ -296,5 +350,8 @@ async function resolvePtySpawnHostEnvForAct(args: PtySpawnHostEnvArgs): Promise<
     }
     throw err
   }
-  return { ...hostEnv, env }
+  return {
+    ...hostEnv,
+    env: relayEnv ? overlayEnvironmentVariables(env, relayEnv, process.platform) : env
+  }
 }

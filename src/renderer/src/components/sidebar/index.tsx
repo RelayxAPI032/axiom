@@ -31,6 +31,8 @@ import { resolveLeftSidebarStyleVariables } from '@/app-shell/appearance/left-si
 import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
 import { SidebarActivityBody } from './sidebar-activity-body'
 import { LocalGitToolchainScanBanner } from '../repo/toolchain/LocalGitToolchainScanBanner'
+import { RelayStatusSidebarBanner } from '../settings/relay-keys/RelayStatusSidebarBanner'
+import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
 import { SeveredTerminalDaemonBanner } from '../maintenance/terminal-daemon/SeveredTerminalDaemonBanner'
 import { StalledTerminalDaemonBanner } from '../maintenance/terminal-daemon/StalledTerminalDaemonBanner'
 import { WslSidebarAskSlot } from '../wsl-move/WslSidebarAskSlot'
@@ -249,6 +251,7 @@ function Sidebar({
       />
       <SeveredTerminalDaemonBanner />
       <StalledTerminalDaemonBanner />
+      {!isPairedWebClientWindow() ? <RelayStatusSidebarBanner /> : null}
       <React.Suspense
         fallback={sidebarBody === 'agents' ? <div className="min-h-0 flex-1" /> : null}
       >

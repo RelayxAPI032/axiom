@@ -1,3 +1,5 @@
+import { copyFile, mkdir } from 'node:fs/promises'
+import { basename, dirname, join, resolve } from 'node:path'
 import {
   antigravityChatAuthEnvironment,
   launchAntigravityChatAuth
@@ -25,7 +27,21 @@ import { agentSessionProviderHandleChainHead } from '../../../shared/agent-sessi
 import type { AgentSessionAccountHome } from '../../../shared/agent-session/lifecycle/accounts/agent-session-account-home'
 import type { resolveCliCommand } from '../../../shared/shell/command-resolution/node-cli-command-resolution'
 import type { AgentCliVersionReader } from '../../agent-launch/preflight/agent-cli-version-probe'
-import type { StructuredAgentLaunchPartResolver } from '../../runtime/agent-session/launch/structured-agent-launch-composition'
+import {
+  resolveLocalAgentRelayLaunch,
+  type StructuredAgentLaunchPartResolver
+} from '../../runtime/agent-session/launch/structured-agent-launch-composition'
+import {
+  prepareAntigravitySessionStore,
+  resolveAntigravitySessionSlot
+} from '../../antigravity/antigravity-session-store'
+import { antigravityUserHome } from '../../antigravity/antigravity-chat-user-skills'
+import { antigravityOrcaHomeFolder } from '../../antigravity/antigravity-agy-orca-home'
+import { requireLegacyAgentSessionAccountHome } from '../../../shared/agent-session/lifecycle/accounts/agent-session-account-home'
+import {
+  agentArgTerminatorIndex,
+  removeAgentArgOption
+} from '../../../shared/agent-session/options/launch/agent-session-option-agent-args'
 import * as visualsEnv from '../../native-chat/conversation-files/native-chat-visuals-delivery'
 import type * as contract from './acp-launch-contract'
 import { acpLaunchSpecForAccount, resolveAcpLaunchCommand } from './acp-launch-command'
@@ -122,12 +138,113 @@ import {
   type AcpLaunchInvocationDeps
 } from './acp-launch-invocation'
 
+const AGY_HOME_ARGS = [
+  '--gemini-dir',
+  '--gemini_dir',
+  '-gemini-dir',
+  '-gemini_dir',
+  '--app-data-dir',
+  '--app_data_dir',
+  '-app-data-dir',
+  '-app_data_dir'
+] as const
+
+function withAntigravityRelayHome(
+  spec: contract.AcpLaunchSpec,
+  managedHome: string,
+  launchHome: string
+): contract.AcpLaunchSpec {
+  const discovery = spec.modelDiscovery
+  return {
+    ...spec,
+    authMethod: undefined,
+    authMethodBeforeSession: undefined,
+    launchAccount: undefined,
+    account: { ...spec.account, prepare: undefined },
+    args: (options) => [
+      ...removeAgentArgOption('antigravity', spec.args(options), AGY_HOME_ARGS, undefined, 'required'),
+      '--gemini-dir',
+      launchHome,
+      '--app-data-dir',
+      '.'
+    ],
+    ...(spec.prepareSessionStore
+      ? {
+          prepareSessionStore: async (input) => {
+            const userHome = antigravityUserHome(input.env)
+            const previousHome =
+              input.accountHome && antigravityOrcaHomeFolder(input.accountHome)
+                ? requireLegacyAgentSessionAccountHome(input.accountHome).path
+                : join(userHome, '.gemini')
+            const { appDataArg } = resolveAntigravitySessionSlot(
+              input.dataDirectory,
+              input.sessionId,
+              managedHome
+            )
+            const previousSlot = resolveAntigravitySessionSlot(
+              input.dataDirectory,
+              input.sessionId,
+              previousHome
+            )
+            const prepared = await prepareAntigravitySessionStore({
+              ...input,
+              geminiDir: managedHome,
+              canonicalAppDataDir: managedHome,
+              isOrcaOwnedHome: false,
+              userHome,
+              isGoogleLogin: false,
+              clearOverrideAuthState: false,
+              sourceSlotDir: previousSlot.slotDir,
+              moveSource: false
+            })
+            return {
+              args: ['--gemini-dir', managedHome, '--app-data-dir', appDataArg],
+              commitMigration: prepared.commitMigration,
+              discardMigration: prepared.discardMigration
+            }
+          }
+        }
+      : {}),
+    modelDiscovery:
+      discovery.kind === 'session'
+        ? {
+            ...discovery,
+            argsInSessionFolder: async (folder, args) => {
+              const home = join(folder, 'relay-home')
+              await mkdir(home, { recursive: true, mode: 0o700 })
+              await copyFile(join(managedHome, 'settings.json'), join(home, 'settings.json'))
+              const kept = removeAgentArgOption(
+                'antigravity',
+                args,
+                AGY_HOME_ARGS,
+                undefined,
+                'required'
+              )
+              kept.splice(
+                agentArgTerminatorIndex('antigravity', kept),
+                0,
+                '--gemini-dir',
+                home,
+                '--app-data-dir',
+                '.'
+              )
+              return kept
+            }
+          }
+        : discovery
+  }
+}
+
+type RelayAcpLaunchInvocation = AcpLaunchInvocation & {
+  relayLaunch: Awaited<ReturnType<typeof resolveLocalAgentRelayLaunch>>
+}
+
 /** Resolve chats and probes consistently; optionally refresh once after a missing-program lookup. */
 export function resolveAcpLaunchInvocation(
   spec: contract.AcpLaunchSpec,
   accountHome: AgentSessionAccountHome,
   deps: AcpLaunchInvocationDeps
-): Promise<AcpLaunchInvocation> {
+): Promise<RelayAcpLaunchInvocation> {
   return resolveAgainAfterRefreshOnMissingProgram(
     () => readAcpLaunchInvocation(spec, accountHome, deps),
     deps.refreshEnvironmentAfterMiss,
@@ -140,22 +257,45 @@ async function readAcpLaunchInvocation(
   agentSpec: contract.AcpLaunchSpec,
   accountHome: AgentSessionAccountHome,
   deps: AcpLaunchInvocationDeps
-): Promise<AcpLaunchInvocation> {
+): Promise<RelayAcpLaunchInvocation> {
   const baseSpec = acpLaunchSpecForAccount(agentSpec, accountHome)
   assertStructuredAgentResolutionCurrent(deps.operation)
-  const base = await deps.resolveEnvironment()
+  const [base, relayLaunch] = await Promise.all([
+    deps.resolveEnvironment(),
+    resolveLocalAgentRelayLaunch(baseSpec.agent)
+  ])
   assertStructuredAgentResolutionCurrent(deps.operation)
   const env: Record<string, string> = baseSpec.account.environment(
     accountHome,
     overlayEnvironmentVariables(base, deps.resolveLaunchEnv?.(baseSpec.agent), process.platform)
   )
   const commandSettings = deps.resolveCommandSettings?.()
-  const auth = launchAntigravityChatAuth(baseSpec, commandSettings?.antigravityChatAuth)
-  const spec = baseSpec.dialectForAuth
+  const relayAuth = baseSpec.agent === 'antigravity' && relayLaunch.apiKey
+  const auth = relayAuth
+    ? { method: 'gemini-api-key' as const }
+    : launchAntigravityChatAuth(baseSpec, commandSettings?.antigravityChatAuth)
+  const authenticatedSpec = baseSpec.dialectForAuth
     ? { ...baseSpec, dialect: baseSpec.dialectForAuth(auth) }
     : baseSpec
+  let spec = authenticatedSpec
+  if (relayAuth && relayLaunch.managedAntigravityDir) {
+    const managedHome = relayLaunch.managedAntigravityDir
+    const namingHome = env.GEMINI_HOME
+    const launchHome =
+      !spec.prepareSessionStore &&
+      namingHome &&
+      dirname(resolve(namingHome)) === resolve(deps.dataDirectory, 'acp-text-task-homes', spec.agent) &&
+      /^run-[0-9a-f-]+$/.test(basename(namingHome))
+        ? namingHome
+        : managedHome
+    if (launchHome !== managedHome) {
+      await copyFile(join(managedHome, 'settings.json'), join(launchHome, 'settings.json'))
+      assertStructuredAgentResolutionCurrent(deps.operation)
+    }
+    spec = withAntigravityRelayHome(spec, managedHome, launchHome)
+  }
   const scrubbed = spec.scrubEnvironment?.(env, deps.inheritedEnv ?? process.env, auth) ?? []
-  const authEnv = auth ? await antigravityChatAuthEnvironment(auth, env) : undefined
+  const authEnv = auth ? await antigravityChatAuthEnvironment(auth, env, relayLaunch) : undefined
   if (auth) {
     assertStructuredAgentResolutionCurrent(deps.operation)
   }
@@ -163,7 +303,8 @@ async function readAcpLaunchInvocation(
     { env, envToDelete: scrubbed },
     process.platform,
     authEnv,
-    spec.env
+    spec.env,
+    relayLaunch.env
   )
   const kept =
     deps.chat !== undefined &&
@@ -181,7 +322,13 @@ async function readAcpLaunchInvocation(
     }
     invocation = { command: spec.command, prefixArgs: [], kept: 'only' }
   }
-  return { ...invocation, ...resolved, spec, ...(auth ? { antigravityChatAuth: auth } : {}) }
+  return {
+    ...invocation,
+    ...resolved,
+    spec,
+    relayLaunch,
+    ...(auth ? { antigravityChatAuth: auth } : {})
+  }
 }
 
 export function acpStructuredLaunchPart(
@@ -324,6 +471,7 @@ export function acpStructuredLaunchPart(
           visualsLoaded
         )
       ),
+      relayLaunch: invocation.relayLaunch,
       inheritedEnvToDelete: [
         ...launched.envToDelete,
         ...launchMcp.directBridgedMcpEnvToDelete(spec),

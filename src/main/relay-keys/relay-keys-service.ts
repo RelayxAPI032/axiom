@@ -40,7 +40,12 @@ const channelSchema = lazyZodSchema(() => z.enum(RELAY_CHANNEL_IDS))
 const providerChannelSchema = lazyZodSchema(() => z.enum(RELAY_PROVIDER_CHANNEL_IDS))
 const modeSchema = lazyZodSchema(() => z.enum(['inherit-global', 'override']))
 const slotIdSchema = lazyZodSchema(() => z.string().min(1))
-const apiKeySchema = lazyZodSchema(() => z.string().trim().regex(/^[!-~]+$/))
+const apiKeySchema = lazyZodSchema(() =>
+  z
+    .string()
+    .trim()
+    .regex(/^[!-~]+$/)
+)
 
 const upsertSchema = lazyZodSchema(() =>
   z.object({
@@ -120,7 +125,11 @@ function toPublicState(state: RelayKeysStoredState): RelayKeysPublicState {
         mode,
         activeSlotId,
         effectiveSlotId: effective?.id ?? null,
-        effectiveSource: effective ? (effective.channel === 'global' ? 'global' : 'override') : 'none',
+        effectiveSource: effective
+          ? effective.channel === 'global'
+            ? 'global'
+            : 'override'
+          : 'none',
         effectiveMaskedKey: effective ? maskRelayApiKey(effective.apiKey) : null,
         hasEffectiveKey: Boolean(effective),
         officialBaseUrl,
@@ -150,7 +159,11 @@ async function probeRelay(
   key: string | null
 ): Promise<RelayConnectionTestResult> {
   const started = performance.now()
-  function finish(ok: boolean, statusCode: number | null, message: string): RelayConnectionTestResult {
+  function finish(
+    ok: boolean,
+    statusCode: number | null,
+    message: string
+  ): RelayConnectionTestResult {
     return {
       ok,
       statusCode,
@@ -220,7 +233,9 @@ class RelayKeysService {
 
   async resolveEffectiveKeysByChannel(): Promise<Record<RelayProviderChannelId, string | null>> {
     const state = await readRelayKeysState()
-    return mapRelayProviderChannels((channel) => resolveEffectiveSlot(state, channel)?.apiKey ?? null)
+    return mapRelayProviderChannels(
+      (channel) => resolveEffectiveSlot(state, channel)?.apiKey ?? null
+    )
   }
 
   async resolveAgentRelayLaunch(agent: string): Promise<RelayAgentLaunch> {
@@ -291,9 +306,13 @@ class RelayKeysService {
     })
   }
 
-  async setActiveSlot(channel: RelayChannelId, slotId: string | null): Promise<RelayKeysPublicState> {
+  async setActiveSlot(
+    channel: RelayChannelId,
+    slotId: string | null
+  ): Promise<RelayKeysPublicState> {
     const validatedChannel = parseInput(channelSchema, channel, 'Invalid relay channel')
-    const id = slotId === null ? null : parseInput(slotIdSchema, slotId, 'Invalid relay key slot ID')
+    const id =
+      slotId === null ? null : parseInput(slotIdSchema, slotId, 'Invalid relay key slot ID')
     return this.updateState((state) => {
       if (id !== null && !findSlot(state, validatedChannel, id)) {
         throw new Error('Relay key slot was not found in this channel')

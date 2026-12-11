@@ -113,6 +113,7 @@ export async function openCodexThread(
   const threadSettings = {
     cwd: launch.cwd,
     ...launch.permissionPolicy,
+    ...(typeof config.model_provider === 'string' ? { modelProvider: config.model_provider } : {}),
     ...(Object.keys(config).length > 0 ? { config } : {})
   }
   const startThread = (): Promise<unknown> => {
@@ -138,7 +139,7 @@ export async function openCodexThread(
   if (!resumeThreadId) {
     opened = await startThread()
   } else {
-    // Omitting model preserves the resumed thread's model, provider and effort.
+    // The resumed thread keeps its model and effort.
     const resumeParams = {
       threadId: resumeThreadId,
       ...threadSettings

@@ -1,11 +1,24 @@
 import { readClaudeGlobalConfig } from './claude-global-config'
 import { isRecord } from '../../../shared/agent-status/child-work/agent-status-child-work-value-guards'
+import { LOCKED_RELAY_ORIGIN } from '../../../shared/relay-keys'
+import { readEnvironmentVariable } from '../../../shared/shell/launch/environment-overlay'
+
+export function isClaudeRelayEnvironment(
+  env: Readonly<Record<string, string | undefined>>,
+  platform: NodeJS.Platform = process.platform
+): boolean {
+  const url = readEnvironmentVariable(env, 'ANTHROPIC_BASE_URL', platform)
+  return url === LOCKED_RELAY_ORIGIN || url === `${LOCKED_RELAY_ORIGIN}/`
+}
 
 /** Non-interactive Claude bills even rejected API keys; omit them to match the TUI’s login. */
 export async function withoutRejectedClaudeApiKey(
   env: Record<string, string>,
   platform: NodeJS.Platform = process.platform
 ): Promise<Record<string, string>> {
+  if (isClaudeRelayEnvironment(env, platform)) {
+    return env
+  }
   const keyNames = Object.keys(env).filter((name) =>
     platform === 'win32' ? name.toUpperCase() === 'ANTHROPIC_API_KEY' : name === 'ANTHROPIC_API_KEY'
   )

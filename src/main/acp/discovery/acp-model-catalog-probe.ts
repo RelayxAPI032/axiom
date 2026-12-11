@@ -76,9 +76,8 @@ export function createAcpModelCatalogProbe(
     assertStructuredAgentResolutionCurrent(operation)
     // A host install can list differently from Orca's managed one, so the account picks the spec.
     const accountSpec = acpLaunchSpecForAccount(agentSpec, accountHome)
-    const discovery = accountSpec.modelDiscovery
-    if (discovery.kind === 'unavailable') {
-      throw new Error(discovery.reason)
+    if (accountSpec.modelDiscovery.kind === 'unavailable') {
+      throw new Error(accountSpec.modelDiscovery.reason)
     }
     // Start in home; only explicit chat-folder discovery reads project config.
     const cwd = deps.homePath ?? homedir()
@@ -95,6 +94,7 @@ export function createAcpModelCatalogProbe(
         resolveWorkingDirectory: () => cwd
       })
     assertStructuredAgentResolutionCurrent(operation)
+    const discovery = spec.modelDiscovery
     const { inputStamp, configEffortsInput } = await acpModelCatalogStampWithConfig(spec, {
       command,
       prefixArgs,

@@ -55,6 +55,11 @@ import {
 } from '../../../codex/configuration/homes/codex-pane-account-registry'
 import { createHostAutomaticSwitchAdapters } from './automatic-switch-host-adapters'
 import { isWslGuestProcessAsync } from '../../../wsl/filesystem/wsl-guest-windows-drive-path'
+import { runCodexAppServerSession } from '../../../codex/app-server/codex-app-server-session'
+import {
+  overlayAgentRelayEnvironment,
+  resolveLocalAgentRelayLaunch
+} from '../launch/structured-agent-launch-composition'
 
 type TabGroupLayout = OrcaRuntimeWithPruneMobileSessionTabGroupLayout
 type CreateSupport = OrcaRuntimeWithGetStructuredAgentSessionCreateSupport
@@ -120,9 +125,35 @@ export abstract class RuntimeStructuredAgentHost extends OrcaRuntimeWithStartTui
         resolveStructuredCodexAccountKind(home, this.requireStore().getSettings()),
       bindClaudeRateLimits: (home, accountId) =>
         this.accounts.usageRateLimits()?.bindClaudeRateLimits(home, accountId),
-      resolveAgentAccountHome: (agent) => this.resolveStructuredAgentAccountHome(agent, 'catalog'),
+      resolveAgentAccountHome: async (agent) => {
+        if (agent === 'codex') {
+          const { managedCodexHome } = await resolveLocalAgentRelayLaunch(agent)
+          if (managedCodexHome) {
+            return { variable: 'CODEX_HOME', path: managedCodexHome }
+          }
+        }
+        return this.resolveStructuredAgentAccountHome(agent, 'catalog')
+      },
+      runCodexCatalogSession: async (invocation, body, spawn) => {
+        const relay = await resolveLocalAgentRelayLaunch('codex')
+        return runCodexAppServerSession(
+          {
+            ...invocation,
+            env: overlayAgentRelayEnvironment(invocation.env ?? {}, relay.env)
+          },
+          body,
+          spawn
+        )
+      },
       ...(this.prepareCodexCatalogProbeHomeFn
-        ? { prepareCodexCatalogProbeHome: this.prepareCodexCatalogProbeHomeFn }
+        ? {
+            prepareCodexCatalogProbeHome: async (home) => {
+              const { managedCodexHome } = await resolveLocalAgentRelayLaunch('codex')
+              if (home !== managedCodexHome) {
+                await this.prepareCodexCatalogProbeHomeFn?.(home)
+              }
+            }
+          }
         : {})
     }
   }

@@ -21,6 +21,7 @@ const SETTINGS_NAV_TARGETS = [
   'general',
   'workspace-cleanup',
   'integrations',
+  'relay-keys',
   'accounts',
   'browser',
   'git',

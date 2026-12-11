@@ -16,6 +16,7 @@ import { hasGitHubBackedProject, type PreflightIssue } from './landing-preflight
 import { useLandingPreflightRuntime } from './landing-preflight-runtime'
 import { useLandingOrcaStarState, type LandingStarState } from './landing-github-star-state'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
+import { openRelayKeysSettings } from '@/components/settings/relay-keys/relay-keys-navigation'
 import {
   LANDING_ACTION_BUTTON_CLASS,
   LandingBrand,
@@ -291,15 +292,9 @@ export default function Landing(): React.JSX.Element {
               {createActionLabel}
             </button>
 
-            <button
-              className={LANDING_ACTION_BUTTON_CLASS}
-              onClick={() => {
-                useAppStore.getState().openSettingsPage()
-                // TODO(w5): target relay-keys
-              }}
-            >
+            <button className={LANDING_ACTION_BUTTON_CLASS} onClick={openRelayKeysSettings}>
               <KeyRound className="size-3.5" />
-              {t('settings.breadcrumb.settings', 'Settings')}
+              {t('relayKeys.nav.title', 'Relay API Keys')}
             </button>
           </div>
 

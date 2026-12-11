@@ -23,7 +23,10 @@ const relayKeysStateSchema = lazyZodSchema(() =>
     globalActiveSlotId: z.string().nullable(),
     channels: z.record(
       z.enum(RELAY_PROVIDER_CHANNEL_IDS),
-      z.object({ mode: z.enum(['inherit-global', 'override']), activeSlotId: z.string().nullable() })
+      z.object({
+        mode: z.enum(['inherit-global', 'override']),
+        activeSlotId: z.string().nullable()
+      })
     ),
     slots: z.array(
       z.object({

@@ -1,4 +1,103 @@
 {
+  "relayKeys": {
+    "channels": {
+      "add": "添加渠道密钥",
+      "channelKey": "渠道密钥",
+      "configured": "已配置密钥",
+      "empty": "尚未保存渠道密钥",
+      "followDescription": "此渠道使用当前启用的全局密钥。",
+      "followGlobal": "跟随全局",
+      "inheritedKey": "继承的密钥",
+      "keySource": "密钥来源",
+      "modeFailed": "无法更改密钥来源，请重试。",
+      "noInheritedKey": "请启用一个全局密钥，或切换到渠道密钥。",
+      "officialEndpoint": "官方协议端点",
+      "overrideDescription": "为此渠道使用独立密钥。",
+      "saved": "已保存的渠道密钥",
+      "title": "渠道 API 密钥"
+    },
+    "desktopOnly": "请在 KVAX Agent 桌面应用中管理中转 API 密钥。",
+    "dialog": {
+      "addDescription": "为固定的中转服务保存密钥。",
+      "addTitle": "添加 API 密钥",
+      "cancel": "取消",
+      "editDescription": "修改名称或替换已保存的密钥。",
+      "editTitle": "编辑 API 密钥",
+      "hideKey": "隐藏 API 密钥",
+      "keepKey": "留空以保留原密钥",
+      "key": "API 密钥",
+      "keyInvalid": "请输入不含空格的可打印 ASCII 字符。",
+      "keyRequired": "请输入 API 密钥。",
+      "label": "名称",
+      "labelRequired": "请输入名称。",
+      "save": "保存密钥",
+      "saveFailed": "无法保存此 API 密钥，请重试。",
+      "saved": "API 密钥已保存",
+      "setActive": "设为当前密钥",
+      "showKey": "显示 API 密钥"
+    },
+    "endpoint": {
+      "description": "中转域名固定，各渠道使用对应的官方协议路径。",
+      "encryption": "密钥存储加密",
+      "encryptionHint": "请启用系统的安全存储以保存密钥。",
+      "encryptionUnavailable": "不可用",
+      "locked": "已锁定",
+      "secureStorage": "DPAPI / SafeStorage",
+      "title": "固定中转端点"
+    },
+    "global": {
+      "add": "添加全局密钥",
+      "description": "选择「跟随全局」的渠道会使用当前启用的全局密钥。",
+      "empty": "尚未保存全局密钥",
+      "title": "全局 API 密钥"
+    },
+    "loadFailed": "无法加载中转 API 密钥。",
+    "loading": "正在加载中转 API 密钥…",
+    "localStorage": "这些密钥存储在当前电脑上。",
+    "nav": {
+      "title": "中转 API 密钥",
+      "description": "管理所有智能体用于 https://ai.kvax.top 的 API 密钥。"
+    },
+    "providers": {
+      "antigravity": "Antigravity",
+      "claude": "Claude",
+      "codex": "Codex",
+      "gemini": "Gemini",
+      "grok": "Grok",
+      "openaiCompatible": "OpenAI 兼容"
+    },
+    "retry": "重试",
+    "sidebar": {
+      "configure": "为 ai.kvax.top 配置 API 密钥"
+    },
+    "slots": {
+      "activate": "启用",
+      "activated": "API 密钥已启用",
+      "activateFailed": "无法启用此 API 密钥，请重试。",
+      "active": "当前使用",
+      "delete": "删除密钥",
+      "deleted": "API 密钥已删除",
+      "deleteDescription": "将删除已保存的密钥「{{label}}」。",
+      "deleteFailed": "无法删除此 API 密钥，请重试。",
+      "deleteTitle": "删除 API 密钥？",
+      "edit": "编辑密钥"
+    },
+    "status": {
+      "noKey": "未配置密钥"
+    },
+    "test": {
+      "badgeFailed": "测试失败",
+      "connected": "已连接",
+      "connection": "测试连接",
+      "failed": "无法测试此连接，请重试。",
+      "httpError": "中转服务返回了 HTTP {{status}}。",
+      "key": "测试密钥",
+      "latency": "{{latency}} 毫秒",
+      "rejected": "中转服务拒绝了此 API 密钥。",
+      "timeout": "中转请求超时。",
+      "unreachable": "无法连接到中转服务。"
+    }
+  },
   "agentLaunch": {
     "connectSsh": "连接到此工作区的 SSH 主机，然后重试",
     "sshUnavailable": "此 SSH 主机无法启动终端会话。请在工作区中打开终端，并在那里启动智能体",

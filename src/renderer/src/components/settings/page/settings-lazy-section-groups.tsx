@@ -22,6 +22,7 @@ type SettingsSectionGroupId =
   | 'bots'
 
 const CAPABILITY_SECTIONS = new Set([
+  'relay-keys',
   'agents',
   'mcp-servers',
   'accounts',
@@ -71,6 +72,7 @@ const LazyCapabilityGroup = lazyWithPreload(() =>
     default: function CapabilitySettingsGroup({ context, t }: SectionGroupProps) {
       return (
         <>
+          {m.renderRelayKeysSettingsSection(context, t)}
           {m.renderAgentsSettingsSection(context, t)}
           {m.renderMcpServersSettingsSection(context, t)}
           {m.renderAccountsSettingsSection(context, t)}

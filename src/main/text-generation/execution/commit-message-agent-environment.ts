@@ -6,6 +6,10 @@ import {
   processEnvWithoutAgentSession,
   stripInheritedAgentSessionEnv
 } from '../../../shared/agent-launch/startup/parent-agent-session-env'
+import {
+  overlayAgentRelayEnvironment,
+  resolveLocalAgentRelayLaunch
+} from '../../runtime/agent-session/launch/structured-agent-launch-composition'
 
 export type CommitMessageAgentEnvironmentResolvers = {
   prepareForCodexLaunch?: (
@@ -109,6 +113,25 @@ export async function prepareLocalCommitMessageAgentEnv(
   agentId: string,
   resolvers: CommitMessageAgentEnvironmentResolvers | undefined,
   target?: CommitMessageAgentRuntimeTarget
+): Promise<{ ok: true; env?: NodeJS.ProcessEnv } | { ok: false; error: string }> {
+  if (target?.runtime === 'wsl') {
+    return prepareAgentAccountEnvironment(agentId, resolvers, target)
+  }
+  const relay = await resolveLocalAgentRelayLaunch(agentId)
+  const prepared = await prepareAgentAccountEnvironment(
+    agentId,
+    relay.managedCodexHome ? { ...resolvers, prepareForCodexLaunch: undefined } : resolvers,
+    target
+  )
+  return prepared.ok
+    ? { ok: true, env: overlayAgentRelayEnvironment(prepared.env ?? cloneProcessEnv(), relay.env) }
+    : prepared
+}
+
+async function prepareAgentAccountEnvironment(
+  agentId: string,
+  resolvers: CommitMessageAgentEnvironmentResolvers | undefined,
+  target: CommitMessageAgentRuntimeTarget | undefined
 ): Promise<{ ok: true; env?: NodeJS.ProcessEnv } | { ok: false; error: string }> {
   // Host agents need shell proxies/tokens; WSL resolves them in the guest.
   const hostBase = target?.runtime === 'wsl' ? undefined : await resolveHostBaseEnv(resolvers)

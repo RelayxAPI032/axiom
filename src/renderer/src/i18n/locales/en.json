@@ -1,4 +1,103 @@
 {
+  "relayKeys": {
+    "channels": {
+      "add": "Add channel key",
+      "channelKey": "Channel Key",
+      "configured": "Key configured",
+      "empty": "No channel keys saved",
+      "followDescription": "Use the active global key for this channel.",
+      "followGlobal": "Follow Global",
+      "inheritedKey": "Inherited key",
+      "keySource": "Key source",
+      "modeFailed": "Could not change the key source. Try again.",
+      "noInheritedKey": "Activate a global key or switch to Channel Key.",
+      "officialEndpoint": "Official endpoint",
+      "overrideDescription": "Use a separate key for this channel.",
+      "saved": "Saved channel keys",
+      "title": "Channel API keys"
+    },
+    "desktopOnly": "Manage relay API keys in the KVAX Agent desktop app.",
+    "dialog": {
+      "addDescription": "Save a key for the locked relay.",
+      "addTitle": "Add API key",
+      "cancel": "Cancel",
+      "editDescription": "Update the label or replace the saved key.",
+      "editTitle": "Edit API key",
+      "hideKey": "Hide API key",
+      "keepKey": "Leave blank to keep the saved key",
+      "key": "API key",
+      "keyInvalid": "Use printable ASCII characters without spaces.",
+      "keyRequired": "Enter an API key.",
+      "label": "Label",
+      "labelRequired": "Enter a label.",
+      "save": "Save key",
+      "saveFailed": "Could not save this API key. Try again.",
+      "saved": "API key saved",
+      "setActive": "Set as active",
+      "showKey": "Show API key"
+    },
+    "endpoint": {
+      "description": "The relay host is fixed. Each channel uses its official protocol path.",
+      "encryption": "Key storage encryption",
+      "encryptionHint": "Enable your system’s secure storage to save keys.",
+      "encryptionUnavailable": "Unavailable",
+      "locked": "Locked",
+      "secureStorage": "DPAPI / SafeStorage",
+      "title": "Locked relay endpoint"
+    },
+    "global": {
+      "add": "Add global key",
+      "description": "Channels set to Follow Global use the active global key.",
+      "empty": "No global keys saved",
+      "title": "Global API keys"
+    },
+    "loadFailed": "Could not load relay API keys.",
+    "loading": "Loading relay API keys…",
+    "localStorage": "These keys are stored on this computer.",
+    "nav": {
+      "description": "Manage API keys for https://ai.kvax.top across all agents.",
+      "title": "Relay API Keys"
+    },
+    "providers": {
+      "antigravity": "Antigravity",
+      "claude": "Claude",
+      "codex": "Codex",
+      "gemini": "Gemini",
+      "grok": "Grok",
+      "openaiCompatible": "OpenAI-compatible"
+    },
+    "retry": "Try again",
+    "sidebar": {
+      "configure": "Configure API key for ai.kvax.top"
+    },
+    "slots": {
+      "activate": "Activate",
+      "activateFailed": "Could not activate this API key. Try again.",
+      "activated": "API key activated",
+      "active": "Active",
+      "delete": "Delete key",
+      "deleteDescription": "The saved key “{{label}}” will be removed.",
+      "deleteFailed": "Could not delete this API key. Try again.",
+      "deleteTitle": "Delete API key?",
+      "deleted": "API key deleted",
+      "edit": "Edit key"
+    },
+    "status": {
+      "noKey": "No key"
+    },
+    "test": {
+      "badgeFailed": "Test failed",
+      "connected": "Connected",
+      "connection": "Test connection",
+      "failed": "Could not test this connection. Try again.",
+      "httpError": "The relay returned HTTP {{status}}.",
+      "key": "Test key",
+      "latency": "{{latency}} ms",
+      "rejected": "The relay rejected the API key.",
+      "timeout": "The relay request timed out.",
+      "unreachable": "Could not reach the relay."
+    }
+  },
   "queueBatch": {
     "changed": "The queue changed. Check the latest messages and try again.",
     "stopping": "Wait for the agent to stop before sending the queue.",

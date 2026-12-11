@@ -31,7 +31,11 @@ import { moveCodexThreadIntoAccountHome } from '../../history/resume/codex-threa
 import { agentSessionProviderHandleChainHead } from '../../../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle'
 import { resolveCodexCommandAsync } from '../../../codex-cli/command'
 import { CODEX_STRUCTURED_AGENT } from './codex-structured-agent-definition'
-import type { StructuredAgentLaunchPartResolver } from '../../../runtime/agent-session/launch/structured-agent-launch-composition'
+import {
+  overlayAgentRelayEnvironment,
+  resolveLocalAgentRelayLaunch,
+  type StructuredAgentLaunchPartResolver
+} from '../../../runtime/agent-session/launch/structured-agent-launch-composition'
 import type { CodexStructuredLaunch } from '../session-lifecycle/codex-structured-session-state'
 import { codexStructuredPermissionPolicy } from '../../../../shared/agent-launch/permissions/codex-permission-policy'
 import { codexArgsMcpServerNames, codexStructuredLaunchArgs } from './codex-structured-launch-args'
@@ -83,6 +87,7 @@ export type CodexStructuredInvocationDeps = Pick<
 /** The resolver's own shape, so a renamed field can't silently read as absent. */
 export type CodexStructuredInvocation = StructuredAgentCommand & {
   environment: NodeJS.ProcessEnv | undefined
+  relayLaunch: Awaited<ReturnType<typeof resolveLocalAgentRelayLaunch>>
 }
 
 /** Keep session launches and catalog probes on the same binary/environment resolution path. */
@@ -106,10 +111,12 @@ async function readCodexStructuredInvocation(
 ): Promise<CodexStructuredInvocation> {
   const signal = resolutionSignal(deps.signal, deps.operation)
   assertStructuredAgentResolutionCurrent(deps.operation)
-  const environment = await waitForPromiseWithSignal(
+  const base = await waitForPromiseWithSignal(
     Promise.resolve(deps.resolveEnvironment?.()),
     signal
   )
+  const relayLaunch = await waitForPromiseWithSignal(resolveLocalAgentRelayLaunch('codex'), signal)
+  const environment = overlayAgentRelayEnvironment(base ?? process.env, relayLaunch.env)
   assertStructuredAgentResolutionCurrent(deps.operation)
   const cwd = await waitForPromiseWithSignal(
     Promise.resolve(deps.resolveWorkingDirectory?.()),
@@ -127,7 +134,7 @@ async function readCodexStructuredInvocation(
   const invocation = deps.resolveCommand
     ? await waitForPromiseWithSignal(Promise.resolve(deps.resolveCommand(options)), signal)
     : { command: await resolveCodexCommandAsync(options), prefixArgs: [] }
-  return { ...invocation, environment }
+  return { ...invocation, environment, relayLaunch }
 }
 
 /** The host compares this with the selection to move an idle chat to a newly picked account. */
@@ -146,13 +153,14 @@ export function codexStructuredLaunchPart(
   return async (basis) => {
     const { record } = basis
     const recordHome = requireLegacyAgentSessionAccountHome(record.accountHome)
-    const { command, prefixArgs, configuredProgram } = await resolveCodexStructuredInvocation({
-      ...(deps.resolveCommand ? { resolveCommand: deps.resolveCommand } : {}),
-      refreshEnvironmentAfterMiss: basis.refreshAfterMissingProgram,
-      resolveWorkingDirectory: basis.launchDirectory,
-      resolveEnvironment: basis.environment
-    })
-    const environment = await basis.environment()
+    const { command, prefixArgs, configuredProgram, relayLaunch } =
+      await resolveCodexStructuredInvocation({
+        ...(deps.resolveCommand ? { resolveCommand: deps.resolveCommand } : {}),
+        refreshEnvironmentAfterMiss: basis.refreshAfterMissingProgram,
+        resolveWorkingDirectory: basis.launchDirectory,
+        resolveEnvironment: basis.environment
+      })
+    const environment = overlayAgentRelayEnvironment(await basis.environment(), relayLaunch.env)
     const args = codexStructuredLaunchArgs(await deps.resolveLaunchArgs())
     const head = agentSessionProviderHandleChainHead(record.providerHandleChain)
     const resumeThreadId = head?.handle.nativeId ?? null
@@ -160,26 +168,29 @@ export function codexStructuredLaunchPart(
     const model = record.options?.model
     const visuals = await basis.visuals()
     const launchDirectory = await basis.launchDirectory()
-    const selectedHome = await deps.prepareLaunchAccountHome?.(record, launchDirectory)
+    const selectedHome = relayLaunch.managedCodexHome
+      ? null
+      : await deps.prepareLaunchAccountHome?.(record, launchDirectory)
     const accountHome = selectedHome
       ? requireLegacyAgentSessionAccountHome(selectedHome)
       : recordHome
+    const launchHome = relayLaunch.managedCodexHome ?? accountHome.path
     if (
       resumeThreadId &&
-      selectedHome &&
-      !agentSessionAccountHomesEqual(selectedHome, record.accountHome)
+      ((relayLaunch.managedCodexHome && launchHome !== recordHome.path) ||
+        (selectedHome && !agentSessionAccountHomesEqual(selectedHome, record.accountHome)))
     ) {
       await moveCodexThreadIntoAccountHome({
         threadId: resumeThreadId,
         fromHome: recordHome.path,
-        toHome: accountHome.path
+        toHome: launchHome
       })
     }
     const linkedSkills = await basis.linkedSkills()
     const developerInstructions = await basis.instructions(
       linkedSkillsSection(linkedSkills.projects, [])
     )
-    const codexHome = accountHome.path || environment?.CODEX_HOME || getSystemCodexHomePath()
+    const codexHome = launchHome || environment.CODEX_HOME || getSystemCodexHomePath()
     // Codex merges a same-named server from Orca into one of its own, so that one runs alone.
     // Its tools may take the daemon's front unless the run is kept on a shared server, which has
     // none; a launch given one runs on its own relayed app-server even with sharing on (opener).
@@ -229,7 +240,7 @@ export function codexStructuredLaunchPart(
         ...(tools.appBound ? { appBoundGrants: true as const } : {}),
         // Before the user's args: a later -c table replaces this one, so their hooks.state wins.
         args: [...prefixArgs, ...codexOrcaHooksOffArgs(codexHome), ...args, 'app-server'],
-        codexHome: accountHome.path,
+        codexHome: launchHome,
         resumeThreadId,
         ...(supersedeIfUnsaved ? { supersedeIfUnsaved } : {}),
         // Own settings leaves a new thread to config and a resumed thread to its saved policy.
@@ -249,17 +260,22 @@ export function codexStructuredLaunchPart(
                 )
             }
           : {}),
-        ...(threadConfig ? { threadConfig } : {}),
+        ...(relayLaunch.managedCodexHome
+          ? { threadConfig: { ...threadConfig, model_provider: 'kvax_relay' } }
+          : threadConfig
+            ? { threadConfig }
+            : {}),
         ...(basis.readOnly && threadConfig ? { readOnly: basis.readOnly } : {}),
         ...(basis.toolFree ? { ephemeral: true as const } : {})
       },
       env: withNativeChatVisualsEnv(
         withSessionMcpToolsEnv(
-          { ...environment, ...(accountHome.path ? { CODEX_HOME: accountHome.path } : {}) },
+          overlayAgentRelayEnvironment(environment, launchHome ? { CODEX_HOME: launchHome } : {}),
           tools
         ),
         visuals
       ),
+      relayLaunch,
       commandEnv: tools.commandEnv,
       // Clear inherited scratch paths that may belong to another chat.
       inheritedEnvToDelete: [

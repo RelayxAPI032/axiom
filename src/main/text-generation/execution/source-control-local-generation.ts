@@ -1,5 +1,9 @@
-import type { GenerationArgument } from '../../../shared/source-control/ai/generation/generation-argument'
+import {
+  generationOptionTokens,
+  type GenerationArgument
+} from '../../../shared/source-control/ai/generation/generation-argument'
 import { wslDistroForCommand } from '../../../shared/file-access/wsl-paths'
+import { processEnvWithoutAgentSession } from '../../../shared/agent-launch/startup/parent-agent-session-env'
 import { mergeCommandEnvironment } from '../../../shared/shell/launch/command-environment'
 import type { CommitMessagePlan } from '../../../shared/source-control/ai/generation/commit-message-plan'
 import {
@@ -15,6 +19,10 @@ import { runLocalSourceControlPlan } from './source-control-local-process'
 import { prepareSourceControlReadOnlyPlan } from '../policies/source-control-read-only-policy'
 import { SOURCE_CONTROL_GENERATION_TIMEOUT_MS } from './source-control-generation-limits'
 import { textGenerationFailure } from '../../../shared/text-generation/text-generation-failure-copy'
+import {
+  overlayAgentRelayEnvironment,
+  resolveLocalAgentRelayLaunch
+} from '../../runtime/agent-session/launch/structured-agent-launch-composition'
 import type {
   InternalTextGenerationResult,
   LocalGenerationTarget,
@@ -48,11 +56,15 @@ export function runLocalPlanForAgent(input: {
     )
   }
   const totalTimeoutMs = input.timeoutMs ?? SOURCE_CONTROL_GENERATION_TIMEOUT_MS
-  const launch = (plan: CommitMessagePlan<GenerationArgument>, timeoutMs?: number) =>
+  const launch = (
+    plan: CommitMessagePlan<GenerationArgument>,
+    timeoutMs?: number,
+    env = wslDistro ? input.target.env : target.env
+  ) =>
     runLocalSourceControlPlan({
       plan,
       cwd: input.target.cwd,
-      env: wslDistro ? input.target.env : target.env,
+      env,
       operation: input.operation,
       laneId: input.target.laneId,
       wslDistro,
@@ -92,13 +104,36 @@ export function runLocalPlanForAgent(input: {
         preparation = prepareSourceControlReadOnlyPlan({ ...input, target, signal })
         const plan = await preparation.result
         await preparation.processClosed
+        const relay =
+          input.agentId === 'antigravity' && !wslDistro
+            ? await resolveLocalAgentRelayLaunch(input.agentId)
+            : undefined
         signal.throwIfAborted()
         if (input.shouldExecute?.() === false) {
           canceled.abort()
           signal.throwIfAborted()
         }
         signal.removeEventListener('abort', abort)
-        execution = launch(plan, Math.max(1, deadlineAt - Date.now()))
+        const home = relay?.managedAntigravityDir
+        const args = [...plan.args]
+        if (home && relay?.apiKey) {
+          const agentStart = generationOptionTokens(args).indexOf('--print=')
+          args.splice(
+            agentStart === -1 ? args.length : agentStart,
+            0,
+            '--gemini-dir',
+            home,
+            '--app-data-dir',
+            '.'
+          )
+        }
+        execution = launch(
+          { ...plan, args },
+          Math.max(1, deadlineAt - Date.now()),
+          relay
+            ? overlayAgentRelayEnvironment(target.env ?? processEnvWithoutAgentSession(), relay.env)
+            : undefined
+        )
         result.resolve(await execution.result)
       } catch {
         result.resolve(failure())

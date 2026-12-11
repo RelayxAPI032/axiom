@@ -26,6 +26,51 @@ import {
   STRUCTURED_CHILD_ENV_TO_DELETE
 } from '../environment/structured-session-child-env'
 import { type LinkedSkills, NO_LINKED_SKILLS } from '../../../native-chat/native-chat-skill-roots'
+import {
+  buildRelayEnvForAgent,
+  RELAY_CHANNEL_ENDPOINTS,
+  resolveRelayChannelForAgent
+} from '../../../../shared/relay-keys'
+import {
+  overlayEnvironmentVariables,
+  overlayLaunchEnvironment
+} from '../../../../shared/shell/launch/environment-overlay'
+import { getRelayKeysService } from '../../../relay-keys/relay-keys-service'
+
+type LocalRelayLaunch = Awaited<
+  ReturnType<ReturnType<typeof getRelayKeysService>['resolveAgentRelayLaunch']>
+>
+
+export async function resolveLocalAgentRelayLaunch(agent: string): Promise<LocalRelayLaunch> {
+  try {
+    return await getRelayKeysService().resolveAgentRelayLaunch(agent)
+  } catch {
+    console.warn('[relay-keys] Could not prepare relay launch settings')
+    const channel = resolveRelayChannelForAgent(agent)
+    return {
+      channel,
+      apiKey: null,
+      baseUrl: RELAY_CHANNEL_ENDPOINTS[channel].officialBaseUrl,
+      env: buildRelayEnvForAgent(agent, null)
+    }
+  }
+}
+
+export function overlayAgentRelayEnvironment<T extends string | undefined>(
+  env: Readonly<Record<string, T>>,
+  relayEnv: Readonly<Record<string, T>>
+): Record<string, T> {
+  const result = overlayEnvironmentVariables(env, relayEnv, process.platform)
+  if (!relayEnv.ANTHROPIC_API_KEY) {
+    return result
+  }
+  for (const key of Object.keys(result)) {
+    if ((process.platform === 'win32' ? key.toUpperCase() : key) === 'ANTHROPIC_AUTH_TOKEN') {
+      delete result[key]
+    }
+  }
+  return result
+}
 
 /** Where a launch's shared inputs come from. */
 export type StructuredAgentLaunchSources = {
@@ -122,6 +167,7 @@ export type StructuredAgentLaunchPart<L> = {
   launch: Omit<L, ComposedLaunchFields>
   /** The agent's environment, before the seal names the child. */
   env: Record<string, string>
+  relayLaunch?: LocalRelayLaunch
   /** Agent-specific inherited keys to strip; composition adds the shared pane-identity keys. */
   inheritedEnvToDelete: readonly string[]
   /** See `sealStructuredSessionChild`. */
@@ -263,12 +309,22 @@ export function composeStructuredLaunch<L>(
   part: StructuredAgentLaunchPartResolver<L>
 ): StructuredAgentLaunchResolver<L> {
   return async ({ identity, spawnToken, permissionMode }) => {
-    const { launch, cwd, env, inheritedEnvToDelete, cliRuntimeCommand, commandEnv } =
+    const { launch, cwd, env, relayLaunch, inheritedEnvToDelete, cliRuntimeCommand, commandEnv } =
       await composedPart(definition, sources, part, identity, permissionMode, spawnToken)
     const record = admittedRecord(definition, sources.store, identity.sessionId)
     const sessionEnv = sources.resolveSessionEnv ? await sources.resolveSessionEnv(record) : null
     // Enforce scrubbed keys and Windows case precedence when project env merges after part().
-    const merged = mergeSessionEnvironment(sessionEnv, env, inheritedEnvToDelete)
+    const relay = relayLaunch ?? (await resolveLocalAgentRelayLaunch(record.provider))
+    const { envToDelete } = overlayLaunchEnvironment(
+      { env: {}, envToDelete: inheritedEnvToDelete },
+      process.platform,
+      relay.env
+    )
+    const merged = mergeSessionEnvironment(
+      sessionEnv,
+      overlayAgentRelayEnvironment(env, relay.env),
+      relay.env.ANTHROPIC_API_KEY ? [...envToDelete, 'ANTHROPIC_AUTH_TOKEN'] : envToDelete
+    )
     const child = await sealStructuredSessionChildAsync({
       sessionId: identity.sessionId,
       spawnToken,
