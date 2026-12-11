@@ -71,6 +71,7 @@ import { registerLazyRareIpcHandlers } from './lazy-rare-ipc-handlers'
 import { registerLazyAccountAndDiagnosticIpcHandlers } from './lazy-account-and-diagnostic-ipc-handlers'
 import { registerLazySecondaryIpcHandlers } from './lazy-secondary-ipc-handlers'
 import { registerLazySetupIpcHandlers } from './lazy-setup-ipc-handlers'
+import { registerSetupInstallerHandlers } from '../../setup-installer/setup-installer-ipc'
 
 let registration: Promise<void> | null = null
 
@@ -113,6 +114,7 @@ export async function registerCoreHandlers(
     registerWslDistroUnregisteredHandler()
     registerLazyRareIpcHandlers(store)
     registerLazySetupIpcHandlers(store, codexAccounts, keybindings)
+    registerSetupInstallerHandlers()
     registerLazyCodexAccountHandlers(codexAccounts, () => store.getSettings())
     registerAgentHookHandlers(runtime, { getPtyIdForPaneKey })
     registerLazyClaudeAccountHandlers(claudeAccounts, (change, held) =>

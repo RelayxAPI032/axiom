@@ -1,9 +1,7 @@
 import { app, BrowserWindow, shell } from 'electron'
-import { createWriteStream } from 'node:fs'
 import { mkdir, mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { pipeline } from 'node:stream/promises'
 import {
   compareAppVersions,
   isValidAppVersion
@@ -17,19 +15,24 @@ import {
 import type { UpdateCheckOptions, UpdateStatus } from '../../shared/updater/update-status-types'
 import { sanitizeLocalDownloadFilename } from '../ipc/filesystem/downloads/local-download-filename'
 import { getTrustedUIRendererWindow } from '../ipc/ui'
-import { cancelUnreadResponseBody } from '../lib/unread-response-body'
 import type { UpdaterSetupOptions } from './updater-service'
 import { formatReleaseBody } from './releases/updater-changelog'
-import { fetchGitHubDownload, isTrustedGitHubUrl } from './releases/updater-release-readiness'
+import { isTrustedGitHubUrl } from './releases/updater-release-readiness'
 import {
+  downloadGitHubInstaller,
   fetchLatestGitHubRelease,
   getGitHubReleasePage,
   listGitHubReleaseBuilds,
-  selectWindowsInstaller
+  selectPlatformInstaller
 } from './releases/updater-release-feed-fetch'
 
 const CHECK_INTERVAL_MS = 4 * 60 * 60 * 1000
 const INITIAL_BACKGROUND_DELAY_MS = 30_000
+const INSTALLER_FALLBACKS = [
+  [/\.dmg$/i, 'axiom-macos.dmg'],
+  [/\.msi$/i, 'axiom-setup.msi'],
+  [/\.zip$/i, 'axiom-macos.zip']
+] as const
 
 type AvailableRelease = {
   version: string
@@ -133,7 +136,7 @@ export class GitHubReleaseUpdater {
         this.emitStatus({ state: 'downloaded', version, releaseUrl })
         return
       }
-      const asset = selectWindowsInstaller(
+      const asset = selectPlatformInstaller(
         release.assets.filter((entry) => isTrustedGitHubUrl(entry.browser_download_url))
       )
       this.downloadedInstallerPath = null
@@ -194,34 +197,10 @@ export class GitHubReleaseUpdater {
       await mkdir(root, { recursive: true })
       directory = await mkdtemp(join(root, 'installer-'))
       const safeName = sanitizeLocalDownloadFilename(assetName)
-      const fallbackName = /\.msi$/i.test(assetName) ? 'axiom-setup.msi' : 'axiom-setup.exe'
+      const fallbackName =
+        INSTALLER_FALLBACKS.find(([pattern]) => pattern.test(assetName))?.[1] ?? 'axiom-setup.exe'
       const file = join(directory, safeName === 'download' ? fallbackName : safeName)
-      const response = await fetchGitHubDownload(assetUrl, AbortSignal.timeout(15 * 60_000))
-      if (!response.ok || !response.body) {
-        await cancelUnreadResponseBody(response)
-        throw new Error(`GitHub installer download returned HTTP ${response.status}.`)
-      }
-      await pipeline(
-        response.body,
-        async function* (chunks) {
-          const total = Number(response.headers.get('content-length'))
-          let received = 0
-          let lastPercent = 0
-          for await (const chunk of chunks) {
-            received += chunk.byteLength
-            const percent = total > 0 ? Math.min(100, Math.floor((received * 100) / total)) : 0
-            if (percent >= lastPercent + 2) {
-              lastPercent = percent
-              progress(percent)
-            }
-            yield chunk
-          }
-          if (received === 0) {
-            throw new Error('GitHub returned an empty installer.')
-          }
-        },
-        createWriteStream(file, { flags: 'wx' })
-      )
+      await downloadGitHubInstaller(assetUrl, file, progress)
       this.downloadedInstallerPath = file
       this.emitStatus({ state: 'downloaded', version, releaseUrl })
     } catch (error) {
@@ -250,19 +229,22 @@ export class GitHubReleaseUpdater {
       this.broadcast('updater:quitAndInstallAborted')
       return
     }
+    const opensInstallerManually = process.platform === 'darwin'
     this.quittingForUpdate = true
     try {
-      await this.setupOpts?.onBeforeQuit?.()
-      this.nativeInstallStarted = true
+      if (!opensInstallerManually) {
+        await this.setupOpts?.onBeforeQuit?.()
+        this.nativeInstallStarted = true
+      }
       const openError = await shell.openPath(path)
       if (openError) {
         throw new Error(openError)
       }
-      setTimeout(() => app.quit(), 400)
+      if (!opensInstallerManually) {
+        setTimeout(() => app.quit(), 400)
+        return
+      }
     } catch (error) {
-      this.quittingForUpdate = false
-      this.nativeInstallStarted = false
-      this.broadcast('updater:quitAndInstallAborted')
       this.emitStatus({
         state: 'error',
         failurePhase: 'install',
@@ -273,6 +255,9 @@ export class GitHubReleaseUpdater {
         userInitiated: true
       })
     }
+    this.quittingForUpdate = false
+    this.nativeInstallStarted = false
+    this.broadcast('updater:quitAndInstallAborted')
   }
 
   listAvailableReleaseBuilds(channel: ReleaseChannel): Promise<ReleaseBuild[]> {

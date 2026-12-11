@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { openRelayKeysSettings } from '@/components/settings/relay-keys/relay-keys-navigation'
 import { useRelayConnectionTest } from '@/components/settings/relay-keys/use-relay-connection-test'
@@ -8,6 +8,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { addAppKeyListener, removeAppKeyListener } from '@/lib/keyboard/app-keyboard-router'
 import { isScreenSubmitShortcut } from '@/lib/keyboard/screen-submit-shortcut'
 import { isEditableTarget } from '@/lib/text-input/focus/editable-target'
+import { getLocalAgentPreflightContext } from '@/runtime/hosts/preflight/local-preflight-context'
 import { localAgentInventoryContextKey } from '@/runtime/hosts/preflight/local-preflight-context-key'
 import { useAppStore } from '@/store'
 import type { TuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent'
@@ -40,16 +41,15 @@ export function useKvaxSetupWizard(
       state.isRefreshingAgents ||
       state.isDetectingLocalAgentsByContext[NATIVE_AGENT_CONTEXT] === true
   )
-  const refreshDetectedAgents = useAppStore((state) => state.refreshDetectedAgents)
   const { state: relayState, loading: relayLoading } = useRelayKeysState()
   const connectionTest = useRelayConnectionTest()
   const mounted = useMountedRef()
-  const requestedInitialDetection = useRef(false)
+  const previousStep = useRef<KvaxSetupStep | null>(null)
+  const agentDetection = useRef<Promise<void> | undefined>(undefined)
   const actionInProgress = useRef(false)
   const headingRef = useRef<HTMLHeadingElement>(null)
   const [checkingAgents, setCheckingAgents] = useState(true)
   const [step, setStep] = useState<KvaxSetupStep>(onboarding.lastCompletedStep >= 1 ? 1 : 0)
-  const previousStep = useRef(step)
   const [agentChoice, setAgentChoice] = useState<TuiAgent | null>(null)
   const [surfaceChoice, setSurfaceChoice] = useState<'chat' | 'terminal' | null>(null)
   const [apiKeyDraft, setApiKeyDraft] = useState('')
@@ -69,35 +69,41 @@ export function useKvaxSetupWizard(
   const busy = action !== null || connectionTest.pending
   const isDetecting = checkingAgents || detectingInStore
 
-  useEffect(() => {
-    if (requestedInitialDetection.current) {
-      return
-    }
-    requestedInitialDetection.current = true
-    void refreshDetectedAgents(undefined, { wakeWslDistro: true }).finally(() => {
-      if (mounted.current) {
-        setCheckingAgents(false)
-      }
-    })
-  }, [mounted, refreshDetectedAgents])
-
-  useEffect(() => {
-    if (step !== previousStep.current) {
-      previousStep.current = step
-      headingRef.current?.focus({ preventScroll: true })
-    }
-  }, [step])
-
-  function redetect(): void {
-    setCheckingAgents(true)
-    void refreshDetectedAgents(undefined, { wakeWslDistro: true, userInitiated: true }).finally(
-      () => {
-        if (mounted.current) {
+  const checkAgents = useCallback(
+    (userInitiated: boolean): void => {
+      setCheckingAgents(true)
+      const request = (agentDetection.current ?? Promise.resolve())
+        .then(async () => {
+          const state = useAppStore.getState()
+          const key = localAgentInventoryContextKey(getLocalAgentPreflightContext(state))
+          const options = { wakeWslDistro: true, userInitiated }
+          const refreshes = [state.refreshDetectedAgents(undefined, options)]
+          if (key !== NATIVE_AGENT_CONTEXT) {
+            refreshes.push(state.refreshNativeDetectedAgents())
+          }
+          await Promise.allSettled(refreshes)
+        })
+        .catch(() => undefined)
+      agentDetection.current = request
+      void request.then(() => {
+        if (mounted.current && agentDetection.current === request) {
           setCheckingAgents(false)
         }
-      }
-    )
-  }
+      })
+    },
+    [mounted]
+  )
+
+  useEffect(() => {
+    const lastStep = previousStep.current
+    if (lastStep !== step && lastStep !== null) {
+      headingRef.current?.focus({ preventScroll: true })
+    }
+    if (lastStep !== step && (lastStep === null || step === 0)) {
+      checkAgents(false)
+    }
+    previousStep.current = step
+  }, [checkAgents, step])
 
   function requestSkipConfirmation(): void {
     if (!busy && !actionInProgress.current && !skipConfirmOpen && !languagePickerOpen) {
@@ -267,7 +273,7 @@ export function useKvaxSetupWizard(
     setLanguagePickerOpen,
     skipConfirmOpen,
     setSkipConfirmOpen,
-    redetect,
+    redetect: () => checkAgents(true),
     requestSkipConfirmation,
     handleNextFromAgentStep,
     handleSaveKey: (options: { testAfterSave: boolean }) =>

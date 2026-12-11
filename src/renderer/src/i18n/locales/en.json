@@ -34256,6 +34256,31 @@
       "chat": "Chat UI",
       "terminal": "Terminal"
     },
+    "env": {
+      "title": "Runtime environment",
+      "node": "Node.js / npm",
+      "git": "Git",
+      "brew": "Homebrew",
+      "missingRequired": "Missing required tools",
+      "detecting": "Checking runtime tools…",
+      "detectFailed": "Could not check runtime tools. Choose Re-detect to retry.",
+      "install": "Install"
+    },
+    "installer": {
+      "install": "Install",
+      "installing": "Installing…",
+      "succeeded": "Installation completed",
+      "failed": "Installation failed",
+      "noAgents": "No CLI agents detected yet. Install an agent below to get started.",
+      "stop": "Stop",
+      "close": "Close",
+      "exitCode": "Command exited with code {{code}}.",
+      "stopFailed": "Could not stop the installation.",
+      "systemTerminal": "System terminal",
+      "terminalOpened": "After the command finishes, choose Re-detect.",
+      "terminalFailed": "Could not open the system terminal.",
+      "requiresNode": "Install Node.js / npm first."
+    },
     "relay": {
       "routing": "Claude, Codex, Antigravity, Gemini, Grok, and OpenCode route through this relay using their official protocol paths.",
       "configured": "API key configured",

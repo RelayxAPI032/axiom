@@ -70,6 +70,7 @@ import { createWorkspaceCleanupApi } from './preload-api/workspaces/web-workspac
 import { createWebWorkspaceSessionApi } from './preload-api/workspaces/web-workspace-session-api'
 import { createWorktreesApi } from './preload-api/workspaces/web-worktrees-api'
 import { readStoredWebRuntimeEnvironment } from './pairing/web-runtime-environment'
+import { getBrowserPlatform } from './preload-api/web-storage'
 
 export function installWebPreloadApi(): void {
   webRuntimeState.activeEnvironment = readStoredWebRuntimeEnvironment()
@@ -118,6 +119,34 @@ function createWebRelayKeysApi(): PreloadApi['relayKeys'] {
     inspectLocalConfigs: unavailable,
     importLocalKey: unavailable,
     onChanged: () => () => {}
+  }
+}
+
+function createWebSetupInstallerApi(): PreloadApi['setupInstaller'] {
+  const unavailable = () =>
+    Promise.reject(new Error('Setup installation is only available in the desktop app.'))
+  const unsupported = { installCommand: null, canAutoInstall: false, requiresNode: false }
+  return {
+    detectEnvironments: async () => {
+      const platform = getBrowserPlatform()
+      return {
+        platform: platform === 'win32' || platform === 'darwin' ? platform : 'linux',
+        checkedAt: Date.now(),
+        environments: [],
+        agentInstallCommands: {
+          claude: unsupported,
+          codex: unsupported,
+          antigravity: unsupported,
+          gemini: unsupported,
+          grok: unsupported,
+          opencode: unsupported
+        }
+      }
+    },
+    runInstall: unavailable,
+    cancelInstall: unavailable,
+    openInSystemTerminal: unavailable,
+    onEvent: () => () => {}
   }
 }
 
@@ -196,6 +225,7 @@ function createWebPreloadApi(): Omit<Partial<PreloadApi>, 'settings' | 'plugins'
     codexAccounts: createCodexAccountsApi(),
     claudeAccounts: createClaudeAccountsApi(),
     cli: createCliApi(),
+    setupInstaller: createWebSetupInstallerApi(),
     macosTccPrompts: createMacosTccPromptsApi(),
     codexConfigSync: {
       status: () =>

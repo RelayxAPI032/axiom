@@ -68,6 +68,7 @@ import type { KeybindingsApi, SettingsApi } from './api/preferences/settings-api
 import type { ShellApi } from './api/terminal/shell-api'
 import type { BotChangesApi } from './api/bot-changes-api'
 import type { GoogleSetupApi } from './api/google-setup-api'
+import type { SetupInstallerApi } from './api/setup-installer/setup-installer-api'
 import type { OauthLoopbackApi } from '../shared/oauth-loopback-ipc'
 import type { SlackHandOffApi } from './api/slack-hand-off-api'
 import type { SharedBotHostsApi } from './api/shared-bot-hosts-api'
@@ -158,6 +159,7 @@ export type PreloadApi = {
   shell: ShellApi
   botChanges: BotChangesApi
   googleSetup: GoogleSetupApi
+  setupInstaller: SetupInstallerApi
   /** Desktop only: catches local loopback OAuth redirects and relays them to remote hosts. */
   oauthLoopback?: OauthLoopbackApi
   slackHandOff: SlackHandOffApi

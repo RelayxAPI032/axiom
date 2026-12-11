@@ -32035,6 +32035,31 @@
       "chat": "聊天界面",
       "terminal": "终端"
     },
+    "env": {
+      "title": "基础运行环境",
+      "node": "Node.js / npm",
+      "git": "Git",
+      "brew": "Homebrew",
+      "missingRequired": "缺少必需工具",
+      "detecting": "正在检测运行环境…",
+      "detectFailed": "无法检测运行环境。请点击「重新检测」重试。",
+      "install": "一键安装"
+    },
+    "installer": {
+      "install": "安装",
+      "installing": "正在安装…",
+      "succeeded": "安装完成",
+      "failed": "安装失败",
+      "noAgents": "尚未检测到命令行代理。请先安装下方的任一代理。",
+      "stop": "停止",
+      "close": "关闭",
+      "exitCode": "命令已退出，退出码为 {{code}}。",
+      "stopFailed": "无法停止安装。",
+      "systemTerminal": "外部终端",
+      "terminalOpened": "命令运行结束后，请点击「重新检测」。",
+      "terminalFailed": "无法打开外部终端。",
+      "requiresNode": "请先安装 Node.js / npm。"
+    },
     "relay": {
       "routing": "Claude、Codex、Antigravity、Gemini、Grok 和 OpenCode 通过此中转服务连接，并使用各自的官方协议路径。",
       "configured": "已配置 API 密钥",

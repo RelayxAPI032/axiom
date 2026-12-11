@@ -20,8 +20,8 @@ function byteSize(path) {
   return readdirSync(path).reduce((total, name) => total + byteSize(join(path, name)), 0)
 }
 
-function pruneRelayMsiBundle({ appOutDir, resourcesDir, arch }) {
-  if (process.env.ORCA_RELAY_MSI_BUILD !== '1') {
+function pruneRelayMsiBundle({ appOutDir, resourcesDir, arch, platform = 'win32' }) {
+  if (process.env.ORCA_RELAY_MSI_BUILD !== '1' || !['win32', 'darwin'].includes(platform)) {
     return
   }
 
@@ -34,16 +34,18 @@ function pruneRelayMsiBundle({ appOutDir, resourcesDir, arch }) {
     bytesSaved += bytes
   }
 
-  const localesDir = join(appOutDir, 'locales')
-  for (const entry of readDirectory(localesDir)) {
-    if (entry.isFile() && entry.name.endsWith('.pak') && !keptLocales.has(entry.name)) {
-      prune(join(localesDir, entry.name))
+  if (platform === 'win32') {
+    const localesDir = join(appOutDir, 'locales')
+    for (const entry of readDirectory(localesDir)) {
+      if (entry.isFile() && entry.name.endsWith('.pak') && !keptLocales.has(entry.name)) {
+        prune(join(localesDir, entry.name))
+      }
     }
   }
 
   const ripgrepDir = join(resourcesDir, 'ripgrep')
   for (const { name } of readDirectory(ripgrepDir)) {
-    if (name !== `win32-${targetArch}` && name !== 'licenses') {
+    if (name !== `${platform}-${targetArch}` && name !== 'licenses') {
       prune(join(ripgrepDir, name))
     }
   }
@@ -51,12 +53,14 @@ function pruneRelayMsiBundle({ appOutDir, resourcesDir, arch }) {
   prune(join(resourcesDir, 'onboarding', 'feature-wall'))
 
   const nodeModulesDir = join(resourcesDir, 'node_modules')
-  const nodePtyDir = join(nodeModulesDir, 'node-pty')
-  prune(join(nodePtyDir, 'prebuilds', `win32-${foreignArch}`))
-  const conptyDir = join(nodePtyDir, 'third_party', 'conpty')
-  for (const entry of readDirectory(conptyDir)) {
-    if (entry.isDirectory()) {
-      prune(join(conptyDir, entry.name, `win10-${foreignArch}`))
+  if (platform === 'win32') {
+    const nodePtyDir = join(nodeModulesDir, 'node-pty')
+    prune(join(nodePtyDir, 'prebuilds', `win32-${foreignArch}`))
+    const conptyDir = join(nodePtyDir, 'third_party', 'conpty')
+    for (const entry of readDirectory(conptyDir)) {
+      if (entry.isDirectory()) {
+        prune(join(conptyDir, entry.name, `win10-${foreignArch}`))
+      }
     }
   }
 
@@ -64,8 +68,9 @@ function pruneRelayMsiBundle({ appOutDir, resourcesDir, arch }) {
     prune(join(nodeModulesDir, name))
   }
 
+  const platformName = platform === 'darwin' ? 'macOS' : 'Windows'
   console.log(
-    `[prune-relay-msi] Removed ${bytesSaved} bytes (${(bytesSaved / 1_000_000).toFixed(2)} MB) from the Windows ${targetArch} bundle`
+    `[prune-relay-msi] Removed ${bytesSaved} bytes (${(bytesSaved / 1_000_000).toFixed(2)} MB) from the ${platformName} ${targetArch} bundle`
   )
 }
 

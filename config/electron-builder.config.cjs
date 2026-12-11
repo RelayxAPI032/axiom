@@ -316,31 +316,36 @@ const windowsRuntimeResources = existsSync(
 // Shared with the terminal host helper so its purpose strings cannot drift from the app's.
 const macUsageDescriptions = {
   NSAppleEventsUsageDescription:
-    'Orca allows terminal-launched developer tools to automate local apps when you request it.',
+    'Axiom allows terminal-launched developer tools to automate local apps when you request it.',
   NSBluetoothAlwaysUsageDescription:
-    'Orca allows terminal-launched developer tools to access Bluetooth devices when you request it.',
+    'Axiom allows terminal-launched developer tools to access Bluetooth devices when you request it.',
   NSBluetoothPeripheralUsageDescription:
-    'Orca allows terminal-launched developer tools to access Bluetooth devices when you request it.',
+    'Axiom allows terminal-launched developer tools to access Bluetooth devices when you request it.',
   NSCalendarsUsageDescription:
-    'Orca allows terminal-launched developer tools to access your calendars when you request it.',
+    'Axiom allows terminal-launched developer tools to access your calendars when you request it.',
   NSCalendarsFullAccessUsageDescription:
-    'Orca allows terminal-launched developer tools to access your calendars when you request it.',
+    'Axiom allows terminal-launched developer tools to access your calendars when you request it.',
   NSCameraUsageDescription: "Application requests access to the device's camera.",
   NSContactsUsageDescription:
-    'Orca allows terminal-launched developer tools to access your contacts when you request it.',
+    'Axiom allows terminal-launched developer tools to access your contacts when you request it.',
   NSLocationUsageDescription:
-    'Orca allows terminal-launched developer tools to access location when you request it.',
+    'Axiom allows terminal-launched developer tools to access location when you request it.',
   NSLocalNetworkUsageDescription:
-    'Orca allows terminal-launched developer tools to discover and connect to local development servers when you request it.',
+    'Axiom allows terminal-launched developer tools to discover and connect to local development servers when you request it.',
   NSMicrophoneUsageDescription: "Application requests access to the device's microphone.",
   NSRemindersUsageDescription:
-    'Orca allows terminal-launched developer tools to access your reminders when you request it.',
+    'Axiom allows terminal-launched developer tools to access your reminders when you request it.',
   NSRemindersFullAccessUsageDescription:
-    'Orca allows terminal-launched developer tools to access your reminders when you request it.',
+    'Axiom allows terminal-launched developer tools to access your reminders when you request it.',
   NSAudioCaptureUsageDescription:
-    'Orca allows terminal-launched developer tools to capture desktop audio when you request it.',
+    'Axiom allows terminal-launched developer tools to capture desktop audio when you request it.',
   NSBonjourServices: ['_http._tcp', '_https._tcp'],
-  ...MACOS_FOLDER_USAGE_DESCRIPTIONS
+  ...Object.fromEntries(
+    Object.entries(MACOS_FOLDER_USAGE_DESCRIPTIONS).map(([key, value]) => [
+      key,
+      value.replace(/^Orca /, 'Axiom ')
+    ])
+  )
 }
 // Developer ID team that signs every release-channel mac build.
 const ORCA_MAC_TEAM_ID = '6CX3WHS9HZ'
@@ -748,6 +753,18 @@ module.exports = {
     assertPackagedWebClient(resourcesDir)
     assertPackagedServeSelectionEntry(resourcesDir)
     finalizePackagedRipgrep(resourcesDir)
+    if (
+      (context.electronPlatformName === 'win32' || context.electronPlatformName === 'darwin') &&
+      process.env.ORCA_RELAY_MSI_BUILD === '1'
+    ) {
+      // Prune before the optional template can share ripgrep binaries from Resources.
+      pruneRelayMsiBundle({
+        appOutDir: context.appOutDir,
+        resourcesDir,
+        arch: context.arch,
+        platform: context.electronPlatformName
+      })
+    }
     const agentBrowserDrivers = readdirSync(resourcesDir).filter((filename) =>
       filename.startsWith('agent-browser-')
     )
@@ -865,9 +882,6 @@ module.exports = {
       // Strip group/world write bits so deb/rpm/AppImage never unpack 0777/0666 runtime binaries or chrome-sandbox.
       stripGroupWorldWritePermissions(context.appOutDir)
     }
-    if (context.electronPlatformName === 'win32' && process.env.ORCA_RELAY_MSI_BUILD === '1') {
-      pruneRelayMsiBundle({ appOutDir: context.appOutDir, resourcesDir, arch: context.arch })
-    }
     // Before app signing/packaging so the read-only compile cache is sealed into the bundle and flows into all formats.
     await generateNodeCompileCache({
       appOutDir: context.appOutDir,
@@ -965,6 +979,11 @@ module.exports = {
     ...(isMacRelease
       ? { sign: resolve(__dirname, './scripts/desktop-distribution/macos/sign-mac-app.mjs') }
       : {}),
+    ...(process.env.ORCA_RELAY_MSI_BUILD === '1' &&
+    !isMacRelease &&
+    process.env.CSC_IDENTITY_AUTO_DISCOVERY === 'false'
+      ? { identity: '-' }
+      : {}),
     signIgnore: [
       ...bundledRipgrepMacSignIgnore,
       ...orcadTemplateMacSignIgnore,
@@ -1028,22 +1047,19 @@ module.exports = {
         to: 'MacOS/orca-provider-exec'
       }
     ],
-    target: [
-      {
-        target: 'dmg',
-        arch: ['x64', 'arm64']
-      },
-      {
-        target: 'zip',
-        arch: ['x64', 'arm64']
-      }
-    ]
+    target:
+      process.env.ORCA_RELAY_MSI_BUILD === '1'
+        ? [{ target: 'dmg', arch: [process.env.AXIOM_MAC_ARCH || process.arch] }]
+        : [
+            { target: 'dmg', arch: ['x64', 'arm64'] },
+            { target: 'zip', arch: ['x64', 'arm64'] }
+          ]
   },
   // Why: release builds should fail if signing is unavailable instead of
   // silently downgrading to ad-hoc artifacts that look shippable in CI logs.
   forceCodeSigning: isMacRelease,
   dmg: {
-    artifactName: 'orca-macos-${arch}.${ext}',
+    artifactName: 'axiom-macos-${arch}.${ext}',
     // LZFSE (macOS 10.11+, app requires 13.4+) is smaller and faster to mount than UDZO.
     format: 'ULFO'
   },

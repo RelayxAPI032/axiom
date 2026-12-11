@@ -1,6 +1,4 @@
-import { useEffect, useState } from 'react'
-import { AlertTriangle, CheckCircle2, ExternalLink, Loader2, RefreshCw } from 'lucide-react'
-import { toast } from 'sonner'
+import { AlertTriangle, CheckCircle2, Loader2, RefreshCw } from 'lucide-react'
 import { AgentIcon } from '@/components/agent/icons/AgentIcon'
 import { ManagedRuntimeInstallRow } from '@/components/managed-runtime/ManagedRuntimeInstallRow'
 import {
@@ -10,11 +8,17 @@ import {
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { getAgentLabel } from '@/lib/agent-catalog/agent-catalog'
-import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
 import { cn } from '@/lib/class-names'
 import { useManagedRuntimeInstall } from '@/runtime/hosts/installation/use-managed-runtime-install'
 import type { TuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent'
-import { KVAX_SETUP_AGENTS, type KvaxSetupAgentEntry } from './kvax-agent-install-catalog'
+import { KVAX_SETUP_AGENTS } from './kvax-agent-install-catalog'
+import { SetupEnvironmentSection } from './SetupEnvironmentSection'
+import {
+  SetupInstallButton,
+  SetupInstallCommandBar,
+  SetupInstallTerminalBox
+} from './SetupInstallTerminalBox'
+import { useSetupInstaller } from './use-setup-installer'
 
 type AgentSurface = 'chat' | 'terminal'
 
@@ -56,81 +60,6 @@ function ManagedInstall({
   )
 }
 
-function InstallGuide({
-  entry,
-  label
-}: {
-  entry: KvaxSetupAgentEntry
-  label: string
-}): React.JSX.Element {
-  const t = useTranslate()
-  const [copied, setCopied] = useState(false)
-  const { installCommand } = entry
-
-  useEffect(() => {
-    if (!copied) {
-      return
-    }
-    const timeout = window.setTimeout(() => setCopied(false), 2000)
-    return () => window.clearTimeout(timeout)
-  }, [copied])
-
-  async function copyCommand(command: string): Promise<void> {
-    try {
-      await navigator.clipboard.writeText(command)
-      setCopied(true)
-      toast.success(t('kvaxSetup.agents.commandCopied', 'Install command copied'))
-    } catch {
-      toast.error(t('kvaxSetup.agents.copyFailed', 'Could not copy the install command.'))
-    }
-  }
-
-  return (
-    <div className="space-y-2">
-      {entry.managedInstall ? <ManagedInstall agent={entry.id} label={label} /> : null}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-muted/40 px-3 py-1.5">
-        {installCommand ? (
-          <code className="break-all font-mono text-xs text-foreground">{installCommand}</code>
-        ) : (
-          <p className="text-xs text-muted-foreground">
-            {t(
-              'kvaxSetup.agents.guideInstruction',
-              'Follow the official guide to install {{agent}}.',
-              {
-                agent: label
-              }
-            )}
-          </p>
-        )}
-        <div className="ml-auto flex flex-wrap items-center gap-1.5">
-          {installCommand ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="xs"
-              disabled={copied}
-              onClick={() => void copyCommand(installCommand)}
-            >
-              {copied ? t('kvaxSetup.agents.copied', 'Copied') : t('kvaxSetup.agents.copy', 'Copy')}
-            </Button>
-          ) : null}
-          <Button
-            type="button"
-            variant={installCommand ? 'ghost-muted' : 'outline'}
-            size="xs"
-            onClick={(event) => openAppHttpLink(entry.docsUrl, { event, destination: 'system' })}
-          >
-            <ExternalLink className="size-3" aria-hidden="true" />
-            {installCommand
-              ? t('kvaxSetup.agents.installGuide', 'Install guide')
-              : t('kvaxSetup.agents.openInstallGuide', 'Open install guide')}
-          </Button>
-        </div>
-      </div>
-    </div>
-  )
-}
-
 export function KvaxAgentSetupStep({
   detectedSet,
   isDetecting,
@@ -141,6 +70,12 @@ export function KvaxAgentSetupStep({
   onRedetect
 }: KvaxAgentSetupStepProps): React.JSX.Element {
   const t = useTranslate()
+  const installer = useSetupInstaller({ onInstallSucceeded: onRedetect })
+  const { envReport, detectingEnvs, refreshEnvironments } = installer
+  const nodeMissing = envReport?.environments.some(
+    ({ id, installed }) => id === 'node' && !installed
+  )
+  const redetecting = isDetecting || detectingEnvs
   const detectedCount = KVAX_SETUP_AGENTS.filter(({ id }) => detectedSet.has(id)).length
   const noAgents = !isDetecting && detectedCount === 0
   const modeLabel = t('kvaxSetup.agents.workspaceMode', 'Default workspace mode')
@@ -166,8 +101,8 @@ export function KvaxAgentSetupStep({
             <>
               <AlertTriangle className="size-4 shrink-0 text-status-warning" aria-hidden="true" />
               {t(
-                'kvaxSetup.agents.noneDetected',
-                'No CLI agents detected yet. Install at least one agent below, then click Re-detect.'
+                'kvaxSetup.installer.noAgents',
+                'No CLI agents detected yet. Install an agent below to get started.'
               )}
             </>
           ) : (
@@ -183,22 +118,33 @@ export function KvaxAgentSetupStep({
           type="button"
           variant="outline"
           size="xs"
-          disabled={isDetecting}
-          onClick={onRedetect}
+          disabled={redetecting}
+          onClick={() => {
+            void refreshEnvironments()
+            onRedetect()
+          }}
         >
           <RefreshCw
-            className={cn('size-3.5', isDetecting && 'animate-spin motion-reduce:animate-none')}
+            className={cn('size-3.5', redetecting && 'animate-spin motion-reduce:animate-none')}
             aria-hidden="true"
           />
           {t('kvaxSetup.agents.redetect', 'Re-detect')}
         </Button>
       </div>
 
+      <SetupEnvironmentSection installer={installer} />
+
       <ul className="space-y-2.5">
         {KVAX_SETUP_AGENTS.map((entry) => {
           const label = getAgentLabel(entry.id)
           const installed = detectedSet.has(entry.id)
           const selected = selectedAgent === entry.id
+          const targetId = entry.installTargetId
+          const plan = envReport?.agentInstallCommands[entry.id]
+          const installCommand = plan?.installCommand ?? entry.installCommand
+          const run = installer.runs[targetId]
+          const running = run?.status === 'running'
+          const needsNode = Boolean(plan?.requiresNode && nodeMissing)
           return (
             <li
               key={entry.id}
@@ -240,15 +186,46 @@ export function KvaxAgentSetupStep({
                       )}
                     </>
                   ) : (
-                    <SettingsBadge tone="muted">
-                      {isDetecting
-                        ? t('kvaxSetup.agents.checking', 'Checking…')
-                        : t('kvaxSetup.agents.notInstalled', 'Not installed')}
-                    </SettingsBadge>
+                    <>
+                      <SettingsBadge tone="muted">
+                        {isDetecting
+                          ? t('kvaxSetup.agents.checking', 'Checking…')
+                          : t('kvaxSetup.agents.notInstalled', 'Not installed')}
+                      </SettingsBadge>
+                      <SetupInstallButton
+                        running={running}
+                        disabled={redetecting || needsNode || plan?.canAutoInstall === false}
+                        onClick={() => void installer.startInstall(targetId, installCommand)}
+                      />
+                    </>
                   )}
                 </div>
               </div>
-              {installed ? null : <InstallGuide entry={entry} label={label} />}
+              {installed ? null : (
+                <>
+                  {entry.managedInstall ? <ManagedInstall agent={entry.id} label={label} /> : null}
+                  <SetupInstallCommandBar
+                    docsUrl={entry.docsUrl}
+                    installCommand={installCommand}
+                    terminalDisabled={
+                      running || detectingEnvs || needsNode || plan?.installCommand === null
+                    }
+                    onOpenTerminal={() => void installer.openInSystemTerminal(targetId)}
+                  />
+                  {needsNode ? (
+                    <p className="text-xs text-muted-foreground">
+                      {t('kvaxSetup.installer.requiresNode', 'Install Node.js / npm first.')}
+                    </p>
+                  ) : null}
+                </>
+              )}
+              {run ? (
+                <SetupInstallTerminalBox
+                  run={run}
+                  onStop={() => void installer.cancelInstall(targetId)}
+                  onClose={() => installer.dismissTerminal(targetId)}
+                />
+              ) : null}
             </li>
           )
         })}

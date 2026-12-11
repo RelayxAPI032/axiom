@@ -1,4 +1,6 @@
 import { app, net } from 'electron'
+import { createWriteStream } from 'node:fs'
+import { pipeline } from 'node:stream/promises'
 import {
   MAIN_RELEASE_REPO as GITHUB_REPO,
   findInstallerAssetName,
@@ -13,7 +15,11 @@ import { cancelUnreadResponseBody } from '../../lib/unread-response-body'
 import { CHANGELOG_URL } from './updater-changelog'
 import { compareVersions, isValidVersion } from './updater-fallback'
 import { raceWithAbort, type DatedReleaseTag } from './updater-release-delay'
-import { FETCH_TIMEOUT_MS, isTrustedGitHubUrl } from './updater-release-readiness'
+import {
+  FETCH_TIMEOUT_MS,
+  fetchGitHubDownload,
+  isTrustedGitHubUrl
+} from './updater-release-readiness'
 
 const ATOM_FEED_URL = 'https://github.com/RelayxAPI032/axiom/releases.atom'
 const RELEASES_API_BASE = `https://api.github.com/repos/${GITHUB_REPO}`
@@ -40,28 +46,89 @@ export type GitHubRelease = {
   assets: GitHubReleaseAsset[]
 }
 
-const WINDOWS_ARCH_LABELS: Partial<Record<typeof process.arch, string>> = {
+const INSTALLER_ARCH_LABELS: Partial<Record<typeof process.arch, string>> = {
   x64: '(?:x64|amd64)',
   ia32: '(?:ia32|x86)'
 }
 
-export function selectWindowsInstaller(
-  assets: GitHubReleaseAsset[]
+function selectWindowsInstaller(
+  assets: GitHubReleaseAsset[],
+  archPattern: RegExp
 ): GitHubReleaseAsset | undefined {
-  if (process.platform !== 'win32') {
-    return undefined
-  }
   const msiAssets = assets.filter(({ name }) => /\.msi$/i.test(name))
   const exact = (name: string): GitHubReleaseAsset | undefined =>
     msiAssets.find((asset) => asset.name.toLowerCase() === name)
-  const arch = WINDOWS_ARCH_LABELS[process.arch] ?? process.arch
-  const archPattern = new RegExp(`(?:^|[-_.])${arch}(?:[-_.]|$)`, 'i')
   return (
     (process.arch === 'arm64' ? exact('axiom-windows-setup-arm64.msi') : undefined) ??
     exact('axiom-windows-setup.msi') ??
     msiAssets.find(({ name }) => archPattern.test(name)) ??
     msiAssets[0] ??
     assets.find(({ name }) => /windows-setup.*\.exe$/i.test(name))
+  )
+}
+
+export function selectPlatformInstaller(
+  assets: GitHubReleaseAsset[]
+): GitHubReleaseAsset | undefined {
+  const arch = INSTALLER_ARCH_LABELS[process.arch] ?? process.arch
+  const archPattern = new RegExp(`(?:^|[-_.])${arch}(?:[-_.]|$)`, 'i')
+  if (process.platform === 'win32') {
+    return selectWindowsInstaller(assets, archPattern)
+  }
+  if (process.platform === 'darwin') {
+    const dmgAssets = assets.filter(({ name }) => /\.dmg$/i.test(name))
+    return (
+      dmgAssets.find(({ name }) => name.toLowerCase() === `axiom-macos-${process.arch}.dmg`) ??
+      dmgAssets.find(({ name }) => archPattern.test(name)) ??
+      dmgAssets.find(({ name }) => name.toLowerCase() === 'axiom-macos-universal.dmg') ??
+      dmgAssets[0] ??
+      assets.find(({ name }) => /\.zip$/i.test(name) && archPattern.test(name))
+    )
+  }
+  if (process.platform === 'linux') {
+    const name = findInstallerAssetName(
+      process.platform,
+      assets.map((asset) => asset.name),
+      process.arch
+    )
+    return (
+      assets.find(({ name }) => /\.AppImage$/i.test(name) && archPattern.test(name)) ??
+      assets.find((asset) => asset.name === name)
+    )
+  }
+  return undefined
+}
+
+export async function downloadGitHubInstaller(
+  assetUrl: string,
+  file: string,
+  progress: (percent: number) => void
+): Promise<void> {
+  const response = await fetchGitHubDownload(assetUrl, AbortSignal.timeout(15 * 60_000))
+  if (!response.ok || !response.body) {
+    await cancelUnreadResponseBody(response)
+    throw new Error(`GitHub installer download returned HTTP ${response.status}.`)
+  }
+  await pipeline(
+    response.body,
+    async function* (chunks) {
+      const total = Number(response.headers.get('content-length'))
+      let received = 0
+      let lastPercent = 0
+      for await (const chunk of chunks) {
+        received += chunk.byteLength
+        const percent = total > 0 ? Math.min(100, Math.floor((received * 100) / total)) : 0
+        if (percent >= lastPercent + 2) {
+          lastPercent = percent
+          progress(percent)
+        }
+        yield chunk
+      }
+      if (received === 0) {
+        throw new Error('GitHub returned an empty installer.')
+      }
+    },
+    createWriteStream(file, { flags: 'wx' })
   )
 }
 
@@ -109,12 +176,7 @@ export async function listGitHubReleaseBuilds(channel: ReleaseChannel): Promise<
       continue
     }
     const assets = release.assets.filter((asset) => isTrustedGitHubUrl(asset.browser_download_url))
-    const name = findInstallerAssetName(
-      process.platform,
-      assets.map((asset) => asset.name),
-      process.arch
-    )
-    const installer = selectWindowsInstaller(assets) ?? assets.find((asset) => asset.name === name)
+    const installer = selectPlatformInstaller(assets)
     const title = release.name?.trim()
     builds.push({
       tag: release.tag_name,
