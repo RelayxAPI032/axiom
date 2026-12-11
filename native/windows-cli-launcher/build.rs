@@ -24,12 +24,12 @@ fn main() {
     let (major, minor, patch) = numeric_version_parts(&version);
 
     let mut resource = winresource::WindowsResource::new();
-    resource.set("ProductName", "KVAX Agent");
-    resource.set("FileDescription", "KVAX Agent CLI Launcher");
-    resource.set("CompanyName", "KVAX");
+    resource.set("ProductName", "Axiom");
+    resource.set("FileDescription", "Axiom CLI Launcher");
+    resource.set("CompanyName", "RelayX");
     resource.set(
         "LegalCopyright",
-        "Copyright (C) KVAX. All rights reserved.",
+        "Copyright (C) RelayX. All rights reserved.",
     );
     let filename = env::var("ORCA_LAUNCHER_FILENAME").unwrap_or_else(|_| "orca.exe".into());
     resource.set("InternalName", &filename);

@@ -1,4 +1,6 @@
 import type {
+  ImportLocalKeyInput,
+  LocalApiInspectionReport,
   RelayChannelId,
   RelayChannelMode,
   RelayConnectionTestInput,
@@ -18,5 +20,7 @@ export type RelayKeysApi = {
     mode: RelayChannelMode
   ) => Promise<RelayKeysPublicState>
   testConnection: (input: RelayConnectionTestInput) => Promise<RelayConnectionTestResult>
+  inspectLocalConfigs: () => Promise<LocalApiInspectionReport>
+  importLocalKey: (input: ImportLocalKeyInput) => Promise<RelayKeysPublicState>
   onChanged: (callback: (state: RelayKeysPublicState) => void) => () => void
 }

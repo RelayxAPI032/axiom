@@ -1,11 +1,17 @@
 import { readFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import { RELAY_CHANNEL_ENDPOINTS, buildRelayEnvForAgent } from '../../shared/relay-keys'
+import {
+  RELAY_BRAND_NAME,
+  RELAY_CHANNEL_ENDPOINTS,
+  buildRelayEnvForAgent,
+  normalizeRelayModelOverride,
+  type RelaySlotConfigOverrides
+} from '../../shared/relay-keys'
 import { inCredentialFileOrder, stageCredentialFile } from '../credentials/credential-file-io'
 
 function managedDir(name: string): string {
-  return join(homedir(), '.kvax-agent', 'relay-managed', name)
+  return join(homedir(), '.axiom-agent', 'relay-managed', name)
 }
 
 async function readManagedFile(path: string): Promise<string | null> {
@@ -20,14 +26,27 @@ async function readManagedFile(path: string): Promise<string | null> {
 }
 
 export async function ensureManagedCodexRelayConfig(
-  apiKey: string | null
+  apiKey: string | null,
+  overrides?: RelaySlotConfigOverrides
 ): Promise<{ codexHome: string; env: Record<string, string> }> {
   const codexHome = managedDir('codex-home')
   const path = join(codexHome, 'config.toml')
-  const config = `model_provider = "kvax_relay"
+  const { reasoningEffort, contextWindow } = overrides ?? {}
+  const defaultModel = normalizeRelayModelOverride(overrides?.defaultModel)
+  const settings = ['model_provider = "relayx_api"']
+  if (defaultModel) {
+    settings.push(`model = ${JSON.stringify(defaultModel)}`)
+  }
+  if (reasoningEffort) {
+    settings.push(`model_reasoning_effort = ${JSON.stringify(reasoningEffort)}`)
+  }
+  if (contextWindow) {
+    settings.push(`model_context_window = ${Math.trunc(contextWindow)}`)
+  }
+  const config = `${settings.join('\n')}
 
-[model_providers.kvax_relay]
-name = "KVAX Relay"
+[model_providers.relayx_api]
+name = "${RELAY_BRAND_NAME}"
 base_url = "${RELAY_CHANNEL_ENDPOINTS.codex.officialBaseUrl}"
 wire_api = "responses"
 requires_openai_auth = false
@@ -42,7 +61,8 @@ env_key = "OPENAI_API_KEY"
 }
 
 export async function ensureManagedAntigravityRelayConfig(
-  apiKey: string | null
+  apiKey: string | null,
+  overrides?: RelaySlotConfigOverrides
 ): Promise<{ geminiDir: string; env: Record<string, string> }> {
   const geminiDir = managedDir('antigravity-dir')
   const path = join(geminiDir, 'settings.json')
@@ -69,5 +89,5 @@ export async function ensureManagedAntigravityRelayConfig(
       { createDirectory: true, durable: true }
     )
   })
-  return { geminiDir, env: buildRelayEnvForAgent('antigravity', apiKey) }
+  return { geminiDir, env: buildRelayEnvForAgent('antigravity', apiKey, overrides) }
 }

@@ -138,4 +138,5 @@ export type TopLevelView =
   | 'skills'
   | 'plugins'
   | 'artifacts'
+  | 'relay-api'
   | 'mobile'

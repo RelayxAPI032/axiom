@@ -89,7 +89,7 @@ export function KvaxSetupWizard({
                   aria-hidden="true"
                   className="h-7 w-auto shrink-0 invert dark:invert-0"
                 />
-                <span>KVAX Agent</span>
+                <span>Axiom</span>
               </div>
               <OverlayFocusScope value={dialogScope}>
                 <OnboardingLanguageSwitcher
@@ -135,7 +135,7 @@ export function KvaxSetupWizard({
             <div className="space-y-1">
               {wizard.step === 0 ? (
                 <p className="text-2xs font-semibold uppercase text-muted-foreground">
-                  {t('kvaxSetup.steps.agents.welcome', 'Welcome to KVAX Agent')}
+                  {t('kvaxSetup.steps.agents.welcome', 'Welcome to Axiom')}
                 </p>
               ) : null}
               <DialogPrimitive.Title asChild>

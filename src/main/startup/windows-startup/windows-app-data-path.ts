@@ -1,7 +1,8 @@
 import { mkdirSync } from 'node:fs'
 import { win32 } from 'node:path'
 
-export const KVAX_USER_DATA_DIR_NAME = 'kvax-agent'
+export const KVAX_USER_DATA_DIR_NAME = 'axiom-agent'
+export const AXIOM_USER_DATA_DIR_NAME = KVAX_USER_DATA_DIR_NAME
 
 export type WindowsAppDataPathHost = {
   getPath(name: 'appData'): string
@@ -20,7 +21,7 @@ export function deriveWindowsAppDataPath(env: NodeJS.ProcessEnv): string {
     return win32.join(userProfile, 'AppData', 'Roaming')
   }
   throw new Error(
-    'KVAX Agent could not find the Windows roaming AppData folder: Windows did not report it, and neither APPDATA nor USERPROFILE is set.'
+    'Axiom could not find the Windows roaming AppData folder: Windows did not report it, and neither APPDATA nor USERPROFILE is set.'
   )
 }
 

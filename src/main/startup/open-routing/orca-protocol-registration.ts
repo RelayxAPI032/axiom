@@ -1,7 +1,9 @@
 import type { App } from 'electron'
 
+const AXIOM_PROTOCOL = 'axiom-agent'
+
 /**
- * Registers `kvax-agent://` on packaged Windows desktop launches so dev, test, and serve
+ * Registers `axiom-agent://` on packaged Windows desktop launches so dev, test, and serve
  * runs never take over the machine's handler.
  */
 export function registerOrcaProtocolClient(
@@ -11,13 +13,13 @@ export function registerOrcaProtocolClient(
   if (options.platform !== 'win32' || !app.isPackaged || !options.desktopLaunch) {
     return false
   }
-  if (app.isDefaultProtocolClient('kvax-agent')) {
+  if (app.isDefaultProtocolClient(AXIOM_PROTOCOL)) {
     return false
   }
   try {
-    return app.setAsDefaultProtocolClient('kvax-agent')
+    return app.setAsDefaultProtocolClient(AXIOM_PROTOCOL)
   } catch (error) {
-    console.warn('[protocol] Failed to register kvax-agent:// links:', error)
+    console.warn(`[protocol] Failed to register ${AXIOM_PROTOCOL}:// links:`, error)
     return false
   }
 }

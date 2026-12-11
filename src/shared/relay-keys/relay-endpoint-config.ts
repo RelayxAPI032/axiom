@@ -2,7 +2,8 @@ import { ALL_TUI_AGENTS } from '../agent-launch/catalog/tui-agent-display-names'
 
 export const LOCKED_RELAY_ORIGIN = 'https://ai.kvax.top' as const
 export const LOCKED_RELAY_HOST = 'ai.kvax.top' as const
-export const RELAY_BRAND_NAME = 'KVAX Agent' as const
+export const RELAY_BRAND_NAME = 'RelayX API' as const
+export const APP_BRAND_NAME = 'Axiom' as const
 
 export const RELAY_PROVIDER_CHANNEL_IDS = [
   'claude',

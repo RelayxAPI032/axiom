@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
@@ -5,8 +6,10 @@ import { z } from 'zod'
 import {
   mapRelayProviderChannels,
   RELAY_CHANNEL_IDS,
-  RELAY_PROVIDER_CHANNEL_IDS
+  RELAY_PROVIDER_CHANNEL_IDS,
+  type RelayChannelId
 } from '../../shared/relay-keys/relay-endpoint-config'
+import type { UpsertRelayKeySlotInput } from '../../shared/relay-keys/relay-keys-types'
 import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
 import { getSecretStore } from '../../shared/secure-storage/secret-store'
 import {
@@ -34,6 +37,11 @@ const relayKeysStateSchema = lazyZodSchema(() =>
         channel: z.enum(RELAY_CHANNEL_IDS),
         label: z.string().min(1),
         apiKey: z.string().min(1),
+        defaultModel: z.string().min(1).optional(),
+        contextWindow: z.number().int().positive().max(10_000_000).optional(),
+        maxOutputTokens: z.number().int().positive().max(2_000_000).optional(),
+        reasoningEffort: z.enum(['low', 'medium', 'high', 'xhigh']).optional(),
+        note: z.string().max(200).optional(),
         createdAt: z.number(),
         updatedAt: z.number(),
         lastTestedAt: z.number().optional(),
@@ -48,6 +56,91 @@ const relayKeysStateSchema = lazyZodSchema(() =>
 export type RelayKeysStoredState = z.infer<typeof relayKeysStateSchema>
 export type StoredRelayKeySlot = RelayKeysStoredState['slots'][number]
 
+export function findSlot(state: RelayKeysStoredState, channel: RelayChannelId, id: string | null) {
+  return state.slots.find((slot) => slot.channel === channel && slot.id === id)
+}
+
+export function getActiveSlotId(
+  state: RelayKeysStoredState,
+  channel: RelayChannelId
+): string | null {
+  return channel === 'global' ? state.globalActiveSlotId : state.channels[channel].activeSlotId
+}
+
+export function updateActiveSlot(
+  state: RelayKeysStoredState,
+  channel: RelayChannelId,
+  id: string | null
+): void {
+  if (channel === 'global') {
+    state.globalActiveSlotId = id
+  } else {
+    state.channels[channel].activeSlotId = id
+  }
+}
+
+export function resolveEffectiveSlot(state: RelayKeysStoredState, channel: RelayChannelId) {
+  const source =
+    channel === 'global' || state.channels[channel].mode === 'inherit-global' ? 'global' : channel
+  return findSlot(state, source, getActiveSlotId(state, source))
+}
+
+export function saveRelayKeySlot(
+  state: RelayKeysStoredState,
+  input: UpsertRelayKeySlotInput
+): void {
+  const { id, channel, label, apiKey, activate } = input
+  const index = state.slots.findIndex((entry) => entry.id === id && entry.channel === channel)
+  const existing = state.slots[index]
+  if (id !== undefined && !existing) {
+    throw new Error('Relay key slot was not found in this channel')
+  }
+  const key = apiKey ?? existing?.apiKey
+  if (!key) {
+    throw new Error('An API key is required for a new slot')
+  }
+
+  const now = Date.now()
+  const slot: StoredRelayKeySlot = {
+    ...existing,
+    id: id ?? randomUUID(),
+    channel,
+    label,
+    apiKey: key,
+    createdAt: existing?.createdAt ?? now,
+    updatedAt: now
+  }
+  if (existing && key !== existing.apiKey) {
+    delete slot.lastTestedAt
+    delete slot.lastTestOk
+    delete slot.lastTestLatencyMs
+    delete slot.lastTestMessage
+  }
+  const fields = [
+    'defaultModel',
+    'contextWindow',
+    'maxOutputTokens',
+    'reasoningEffort',
+    'note'
+  ] as const
+  for (const field of fields) {
+    const value = input[field]
+    if (value === null || value === '') {
+      delete slot[field]
+    } else if (value !== undefined) {
+      Object.assign(slot, { [field]: value })
+    }
+  }
+  if (existing) {
+    state.slots[index] = slot
+  } else {
+    state.slots.push(slot)
+  }
+  if (activate) {
+    updateActiveSlot(state, channel, slot.id)
+  }
+}
+
 function createDefaultState(): RelayKeysStoredState {
   return {
     version: 1,
@@ -58,21 +151,31 @@ function createDefaultState(): RelayKeysStoredState {
 }
 
 function getRelayKeysPath(): string {
-  return join(homedir(), '.kvax-agent', 'kvax-relay-keys.enc')
+  return join(homedir(), '.axiom-agent', 'relay-keys.enc')
 }
 
-async function readState(path: string): Promise<RelayKeysStoredState> {
-  let envelope: string
+async function readEnvelope(path: string, harden = false): Promise<string | null> {
   try {
-    envelope = await readFile(path, 'utf8')
-    await hardenCredentialFile(path)
+    const envelope = await readFile(path, 'utf8')
+    if (harden) {
+      await hardenCredentialFile(path)
+    }
+    return envelope
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
-      return createDefaultState()
+      return null
     }
     throw new Error('Relay key file could not be read')
   }
+}
 
+async function readState(path: string): Promise<RelayKeysStoredState> {
+  const envelope =
+    (await readEnvelope(path, true)) ??
+    (await readEnvelope(join(homedir(), '.kvax-agent', 'kvax-relay-keys.enc')))
+  if (envelope === null) {
+    return createDefaultState()
+  }
   const store = getSecretStore()
   if (!store.isEncryptionAvailable()) {
     throw new Error('Relay key storage encryption is unavailable')

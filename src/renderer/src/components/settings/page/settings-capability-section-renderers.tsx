@@ -37,7 +37,7 @@ export function renderRelayKeysSettingsSection(
       {view.isSectionMounted('relay-keys') ? (
         isWebClient ? (
           <p className="text-sm text-muted-foreground">
-            {t('relayKeys.desktopOnly', 'Manage relay API keys in the KVAX Agent desktop app.')}
+            {t('relayKeys.desktopOnly', 'Manage relay API keys in the Axiom desktop app.')}
           </p>
         ) : (
           <div className="space-y-4">

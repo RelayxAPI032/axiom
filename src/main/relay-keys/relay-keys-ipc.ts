@@ -1,5 +1,6 @@
 import { BrowserWindow, ipcMain } from 'electron'
 import type {
+  ImportLocalKeyInput,
   RelayChannelId,
   RelayChannelMode,
   RelayConnectionTestInput,
@@ -27,6 +28,10 @@ export function registerRelayKeysHandlers(): void {
   )
   ipcMain.handle('relayKeys:testConnection', (_event, input: RelayConnectionTestInput) =>
     service.testConnection(input)
+  )
+  ipcMain.handle('relayKeys:inspectLocalConfigs', () => service.inspectLocalConfigs())
+  ipcMain.handle('relayKeys:importLocalKey', (_event, input: ImportLocalKeyInput) =>
+    service.importLocalKey(input)
   )
 
   service.onChanged((state) => {

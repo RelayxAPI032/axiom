@@ -1,4 +1,103 @@
 {
+  "relayApi": {
+    "actions": {
+      "add": "新增配置",
+      "scan": "重新读取本机",
+      "wizard": "安装引导"
+    },
+    "dialog": {
+      "lockedHelp": "服务地址已锁定为 RelayX API（https://ai.kvax.top）。可在此管理密钥和模型设置。",
+      "numberError": "请输入正整数。",
+      "save": "保存配置",
+      "saveFailed": "无法保存配置，请重试。",
+      "saved": "配置已保存"
+    },
+    "fields": {
+      "apiKey": "API 密钥",
+      "baseUrl": "基础地址",
+      "context": "上下文窗口",
+      "label": "配置名称",
+      "model": "默认模型",
+      "note": "备注",
+      "output": "最大输出令牌数",
+      "reasoning": "推理强度"
+    },
+    "local": {
+      "detected": "本机配置",
+      "empty": "本机未检测到配置。",
+      "import": "导入密钥到 RelayX",
+      "importFailed": "无法导入本机密钥，请重试。",
+      "imported": "已导入本机密钥",
+      "notDetected": "未检测到",
+      "pending": "重新读取本机以检测配置。",
+      "relay": "已指向 RelayX",
+      "scanFailed": "无法读取本机配置，请重试。",
+      "scanning": "正在读取本机配置…",
+      "summary": "本机检测到 {{count}} 个工具的配置。",
+      "title": "本机配置"
+    },
+    "locked": "已锁定",
+    "profile": {
+      "activate": "启用配置",
+      "activateFailed": "无法启用配置，请重试。",
+      "activated": "配置已启用",
+      "active": "使用中",
+      "connected": "已连通",
+      "context": "{{tokens}} 上下文",
+      "delete": "删除配置",
+      "edit": "编辑配置",
+      "empty": "尚未保存配置",
+      "latency": "已连通 · {{latency}} ms",
+      "loadFailed": "无法加载配置。",
+      "loading": "正在加载配置…",
+      "output": "{{tokens}} 输出",
+      "test": "测试连接",
+      "testFailed": "连接失败",
+      "title": "已保存的配置"
+    },
+    "rail": {
+      "label": "API 管理"
+    },
+    "reasoning": {
+      "default": "默认",
+      "high": "高",
+      "low": "低",
+      "medium": "中",
+      "xhigh": "极高"
+    },
+    "restart": {
+      "agent": "切换密钥或模型上下文后，已打开的 {{agent}} 会话仍沿用旧配置。新开聊天或终端标签后生效。",
+      "dismiss": "关闭提示",
+      "global": "切换密钥或模型上下文后，已打开的会话仍沿用旧配置。新开聊天或终端标签后生效。"
+    },
+    "routing": {
+      "dedicated": "独立配置",
+      "failed": "无法切换配置模式，请重试。",
+      "global": "跟随全局",
+      "inherited": "全局配置",
+      "label": "配置模式",
+      "noGlobal": "当前没有启用的全局配置。",
+      "savedDedicated": "切换到独立配置可查看已保存的配置。",
+      "viewGlobal": "查看全局配置"
+    },
+    "tabs": {
+      "antigravity": "Antigravity",
+      "claude": "Claude Code",
+      "codex": "Codex",
+      "configured": "已配置",
+      "copilot": "Copilot CLI",
+      "dsh": "DeepSeek Harness",
+      "gemini": "Gemini CLI",
+      "global": "全局",
+      "grok": "Grok",
+      "label": "工具配置",
+      "minimax": "MiniMax Code",
+      "omp": "Oh My Pi",
+      "opencode": "OpenCode",
+      "pi": "Pi",
+      "unconfigured": "无可用密钥"
+    }
+  },
   "relayKeys": {
     "channels": {
       "add": "添加渠道密钥",
@@ -16,7 +115,7 @@
       "saved": "已保存的渠道密钥",
       "title": "渠道 API 密钥"
     },
-    "desktopOnly": "请在 KVAX Agent 桌面应用中管理中转 API 密钥。",
+    "desktopOnly": "请在 Axiom 桌面应用中管理中转 API 密钥。",
     "dialog": {
       "addDescription": "为固定的中转服务保存密钥。",
       "addTitle": "添加 API 密钥",
@@ -31903,7 +32002,7 @@
     "steps": {
       "progress": "第 {{current}} 步，共 {{total}} 步",
       "agents": {
-        "welcome": "欢迎使用 KVAX Agent",
+        "welcome": "欢迎使用 Axiom",
         "title": "检测并安装命令行代理",
         "description": "查看这台电脑上已安装的编程代理，按需安装，并选择默认代理。"
       },

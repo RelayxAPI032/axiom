@@ -10,6 +10,8 @@ export const relayKeysApi: RelayKeysApi = {
     ipcRenderer.invoke('relayKeys:setActiveSlot', channel, slotId),
   setChannelMode: (channel, mode) => ipcRenderer.invoke('relayKeys:setChannelMode', channel, mode),
   testConnection: (input) => ipcRenderer.invoke('relayKeys:testConnection', input),
+  inspectLocalConfigs: () => ipcRenderer.invoke('relayKeys:inspectLocalConfigs'),
+  importLocalKey: (input) => ipcRenderer.invoke('relayKeys:importLocalKey', input),
   onChanged: (callback) => {
     const listener = (_event: Electron.IpcRendererEvent, state: RelayKeysPublicState) => {
       callback(state)

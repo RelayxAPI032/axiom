@@ -22,12 +22,12 @@ export function LandingBrand(): React.JSX.Element {
       >
         <img
           src={logo}
-          alt={t('auto.components.Landing.520304a067', 'Orca logo').replace(/orca/i, 'KVAX Agent')}
+          alt={t('auto.components.Landing.520304a067', 'Orca logo').replace(/orca/i, 'Axiom')}
           className="size-12"
         />
       </div>
       <h1 className="text-4xl font-bold text-foreground tracking-tight">
-        {t('auto.components.Landing.6ca6ff404e', 'ORCA').replace(/orca/i, 'KVAX Agent')}
+        {t('auto.components.Landing.6ca6ff404e', 'ORCA').replace(/orca/i, 'Axiom')}
       </h1>
     </>
   )
@@ -43,11 +43,7 @@ export function LandingShortcutList({
       {shortcuts.map((shortcut) => (
         <div key={shortcut.id} className="grid grid-cols-[1fr_auto] items-center gap-3">
           <span className="text-sm text-muted-foreground">{shortcut.action}</span>
-          <ShortcutKeyCombo
-            keys={shortcut.shortcut.keys}
-            doubleTap={shortcut.shortcut.doubleTap}
-            separatorClassName="mx-0.5 text-[10px] text-muted-foreground"
-          />
+          <ShortcutKeyCombo keys={shortcut.shortcut.keys} doubleTap={shortcut.shortcut.doubleTap} />
         </div>
       ))}
     </div>

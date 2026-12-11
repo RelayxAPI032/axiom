@@ -4,6 +4,7 @@ import {
   BookOpen,
   CalendarClock,
   Files,
+  KeyRound,
   Layers,
   List,
   PanelLeftDashed,
@@ -131,13 +132,10 @@ export function AppRail({
   const workspaceBoardShown = revealCurrentShown && workspaceBoardAvailable
   const fixedExtraSlots =
     (activityInbox ? 1 : 0) + (revealCurrentShown ? 1 : 0) + (workspaceBoardShown ? 1 : 0)
-  const partition = partitionAppRail(
-    shownDestinations.length,
-    Math.max(0, capacity - fixedExtraSlots)
-  )
-  const railDestinations = shownDestinations.slice(0, partition.shownDestinations)
-  const foldedDestinations = shownDestinations.slice(partition.shownDestinations)
-  const destinationActive = (id: AppRailDestinationId): boolean => id === currentDestination
+  const foldableCount = shownDestinations.length - 1
+  const partition = partitionAppRail(foldableCount, Math.max(0, capacity - fixedExtraSlots - 1))
+  const railDestinations = shownDestinations.slice(0, partition.shownDestinations + 1)
+  const foldedDestinations = shownDestinations.slice(partition.shownDestinations + 1)
 
   const renderedItems: AppRailItemId[] = [
     'workspaces',
@@ -233,6 +231,8 @@ export function AppRail({
   // The list rows' labels and icons, so the rail reads the same.
   const destinationLabel = (id: AppRailDestinationId): string => {
     switch (id) {
+      case 'relay-api':
+        return t('relayApi.rail.label', 'API Management')
       case 'tasks':
         return t('auto.components.sidebar.SidebarNav.fee535205b', 'Tasks')
       case 'automations':
@@ -255,6 +255,8 @@ export function AppRail({
   ): React.ReactNode => {
     const props = { size, strokeWidth, className, 'aria-hidden': true }
     switch (id) {
+      case 'relay-api':
+        return <KeyRound {...props} />
       case 'tasks':
         return <List {...props} />
       case 'automations':
@@ -270,9 +272,9 @@ export function AppRail({
     }
   }
   const shownDestinationSet = new Set<AppRailDestinationId>(shownDestinations)
-  // Every page but Workspaces, in rail order, shown or not.
+  // API Management is pinned above the pages that can be hidden.
   const customizeRows: AppRailCustomizeRow[] = APP_RAIL_DESTINATION_IDS.filter(
-    (id) => id !== 'plugins' || !isWebClientLocation()
+    (id) => id !== 'relay-api' && (id !== 'plugins' || !isWebClientLocation())
   ).map((id) => ({
     id,
     label: destinationLabel(id),
@@ -388,7 +390,7 @@ export function AppRail({
                 itemId={id}
                 icon={destinationIcon(id, APP_RAIL_ICON_SIZE, APP_RAIL_ICON_STROKE_WIDTH)}
                 label={destinationLabel(id)}
-                active={destinationActive(id)}
+                active={id === currentDestination}
                 tabStop={tabStopItem === id}
                 onClick={() => activateRailDestination(id)}
               />
@@ -402,7 +404,7 @@ export function AppRail({
                 id,
                 label: destinationLabel(id),
                 icon: destinationIcon(id, 14),
-                current: destinationActive(id),
+                current: id === currentDestination,
                 // Automations focuses its own title when opened.
                 ownsFocusOnOpen: id === 'automations',
                 onSelect: () => activateRailDestination(id)

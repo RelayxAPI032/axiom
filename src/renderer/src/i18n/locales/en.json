@@ -1,4 +1,103 @@
 {
+  "relayApi": {
+    "actions": {
+      "add": "Add Profile",
+      "scan": "Scan Local",
+      "wizard": "Setup Wizard"
+    },
+    "dialog": {
+      "lockedHelp": "The endpoint is locked to RelayX API (https://ai.kvax.top). Manage the key and model settings here.",
+      "numberError": "Enter a positive whole number.",
+      "save": "Save profile",
+      "saveFailed": "Could not save the profile. Try again.",
+      "saved": "Profile saved"
+    },
+    "fields": {
+      "apiKey": "API key",
+      "baseUrl": "Base URL",
+      "context": "Context window",
+      "label": "Profile name",
+      "model": "Default model",
+      "note": "Note",
+      "output": "Max output tokens",
+      "reasoning": "Reasoning effort"
+    },
+    "local": {
+      "detected": "Local configuration",
+      "empty": "No local configuration detected.",
+      "import": "Import to RelayX",
+      "importFailed": "Could not import the local key. Try again.",
+      "imported": "Local key imported",
+      "notDetected": "Not detected",
+      "pending": "Run a scan to detect local configuration.",
+      "relay": "Points to RelayX",
+      "scanFailed": "Could not scan local configuration. Try again.",
+      "scanning": "Scanning local configuration…",
+      "summary": "Agents with local configuration · {{count}}",
+      "title": "Local machine"
+    },
+    "locked": "Locked",
+    "profile": {
+      "activate": "Activate profile",
+      "activateFailed": "Could not activate the profile. Try again.",
+      "activated": "Profile activated",
+      "active": "In use",
+      "connected": "Connected",
+      "context": "{{tokens}} ctx",
+      "delete": "Delete profile",
+      "edit": "Edit profile",
+      "empty": "No profiles saved",
+      "latency": "Connected · {{latency}} ms",
+      "loadFailed": "Could not load profiles.",
+      "loading": "Loading profiles…",
+      "output": "{{tokens}} output",
+      "test": "Test connection",
+      "testFailed": "Connection failed",
+      "title": "Profiles"
+    },
+    "rail": {
+      "label": "API Management"
+    },
+    "reasoning": {
+      "default": "Default",
+      "high": "High",
+      "low": "Low",
+      "medium": "Medium",
+      "xhigh": "Extra high"
+    },
+    "restart": {
+      "agent": "Open a new chat or terminal tab to use key and model changes. Open {{agent}} sessions keep their previous configuration.",
+      "dismiss": "Dismiss notice",
+      "global": "Open a new chat or terminal tab to use key and model changes. Existing sessions keep their previous configuration."
+    },
+    "routing": {
+      "dedicated": "Dedicated Profile",
+      "failed": "Could not change profile routing. Try again.",
+      "global": "Follow Global",
+      "inherited": "Global profile",
+      "label": "Profile routing",
+      "noGlobal": "No global profile is active.",
+      "savedDedicated": "Switch to Dedicated Profile to view saved profiles.",
+      "viewGlobal": "View global profiles"
+    },
+    "tabs": {
+      "antigravity": "Antigravity",
+      "claude": "Claude Code",
+      "codex": "Codex",
+      "configured": "Configured",
+      "copilot": "Copilot CLI",
+      "dsh": "DeepSeek Harness",
+      "gemini": "Gemini CLI",
+      "global": "Global",
+      "grok": "Grok",
+      "label": "Agent configuration",
+      "minimax": "MiniMax Code",
+      "omp": "Oh My Pi",
+      "opencode": "OpenCode",
+      "pi": "Pi",
+      "unconfigured": "No active key"
+    }
+  },
   "relayKeys": {
     "channels": {
       "add": "Add channel key",
@@ -16,7 +115,7 @@
       "saved": "Saved channel keys",
       "title": "Channel API keys"
     },
-    "desktopOnly": "Manage relay API keys in the KVAX Agent desktop app.",
+    "desktopOnly": "Manage relay API keys in the Axiom desktop app.",
     "dialog": {
       "addDescription": "Save a key for the locked relay.",
       "addTitle": "Add API key",
@@ -34124,7 +34223,7 @@
     "steps": {
       "progress": "{{current}} of {{total}}",
       "agents": {
-        "welcome": "Welcome to KVAX Agent",
+        "welcome": "Welcome to Axiom",
         "title": "Detect & install CLI agents",
         "description": "Check which coding agents are installed on this machine, install any you need, and pick your default."
       },

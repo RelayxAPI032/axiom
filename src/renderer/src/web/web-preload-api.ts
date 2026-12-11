@@ -80,7 +80,7 @@ export function installWebPreloadApi(): void {
 
 function createWebRelayKeysApi(): PreloadApi['relayKeys'] {
   const unavailable = () =>
-    Promise.reject(new Error('Relay keys are only available in the desktop app on the Orca host.'))
+    Promise.reject(new Error(`${RELAY_BRAND_NAME} keys are only available in the desktop app.`))
   return {
     getState: async () => ({
       lockedOrigin: LOCKED_RELAY_ORIGIN,
@@ -115,6 +115,8 @@ function createWebRelayKeysApi(): PreloadApi['relayKeys'] {
     setActiveSlot: unavailable,
     setChannelMode: unavailable,
     testConnection: unavailable,
+    inspectLocalConfigs: unavailable,
+    importLocalKey: unavailable,
     onChanged: () => () => {}
   }
 }

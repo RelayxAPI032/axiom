@@ -2,7 +2,17 @@ import type { RelayChannelId, RelayProviderChannelId } from './relay-endpoint-co
 
 export type RelayChannelMode = 'inherit-global' | 'override'
 
-export type RelayKeySlotPublic = {
+export type RelayReasoningEffort = 'low' | 'medium' | 'high' | 'xhigh'
+
+export type RelaySlotConfigOverrides = {
+  defaultModel?: string
+  contextWindow?: number
+  maxOutputTokens?: number
+  reasoningEffort?: RelayReasoningEffort
+  note?: string
+}
+
+export type RelayKeySlotPublic = RelaySlotConfigOverrides & {
   id: string
   channel: RelayChannelId
   label: string
@@ -48,6 +58,36 @@ export type UpsertRelayKeySlotInput = {
   label: string
   apiKey?: string
   activate?: boolean
+  defaultModel?: string | null
+  contextWindow?: number | null
+  maxOutputTokens?: number | null
+  reasoningEffort?: RelayReasoningEffort | null
+  note?: string | null
+}
+
+export type LocalAgentConfigSnapshot = {
+  agentId: 'claude' | 'codex' | 'antigravity' | 'gemini' | 'grok' | 'opencode'
+  channel: RelayProviderChannelId
+  configured: boolean
+  maskedKey: string | null
+  canImportKey: boolean
+  detectedBaseUrl: string | null
+  pointsToLockedRelay: boolean
+  detectedModel: string | null
+  detectedContextWindow: number | null
+  detectedReasoningEffort: string | null
+  sources: string[]
+}
+
+export type LocalApiInspectionReport = {
+  checkedAt: number
+  agents: LocalAgentConfigSnapshot[]
+}
+
+export type ImportLocalKeyInput = {
+  agentId: LocalAgentConfigSnapshot['agentId']
+  targetChannel: RelayChannelId
+  label?: string
 }
 
 export type RelayConnectionTestInput = {

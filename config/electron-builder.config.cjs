@@ -21,6 +21,9 @@ const {
   patchMsiInstallDirUi
 } = require('./scripts/desktop-distribution/windows/patch-msi-install-dir-ui.cjs')
 const {
+  pruneRelayMsiBundle
+} = require('./scripts/desktop-distribution/windows/prune-relay-msi-bundle.cjs')
+const {
   assertPackagedDaemonEntryExists,
   verifyPackagedDaemonEntryBoots,
   verifyPackagedMacTerminalHostBoots
@@ -185,8 +188,8 @@ const extraMetadata = buildElectronBuilderExtraMetadata({
   versionOverride: devChannelBuildVersion ?? localBuildVersion,
   packageVersion: rootPackageVersion
 })
-const appId = 'com.kvax.agent'
-const productName = 'KVAX Agent'
+const appId = 'com.relayx.axiom'
+const productName = 'Axiom'
 const featureWallResources = {
   from: 'resources/onboarding/feature-wall',
   to: 'onboarding/feature-wall'
@@ -346,7 +349,7 @@ const ORCA_MAC_TEAM_ID = '6CX3WHS9HZ'
 module.exports = {
   appId,
   productName,
-  protocols: [{ name: 'KVAX Agent', schemes: ['kvax-agent'] }],
+  protocols: [{ name: 'Axiom', schemes: ['axiom-agent'] }],
   releaseInfo: createUpdateManifestReleaseInfo(),
   toolsets: { appimage: '1.0.3' },
   // Temporary while on SignPath quota: omit the INTEGRITY/ELECTRONASAR resource from Orca.exe
@@ -670,13 +673,15 @@ module.exports = {
       writeMacBuildCompatibility(resourcesDir, { version, commit, architecture })
     }
     stampPackagedCliVersion(resourcesDir, context.packager.appInfo.version)
-    // Before the prune, which drops the copied packages' type declarations too.
-    copyPackagedTranscribeCpp(
-      readPackage,
-      resourcesDir,
-      context.electronPlatformName,
-      normalizeElectronArchitecture(context.arch)
-    )
+    if (process.env.ORCA_RELAY_MSI_BUILD !== '1') {
+      // Before the prune, which drops the copied packages' type declarations too.
+      copyPackagedTranscribeCpp(
+        readPackage,
+        resourcesDir,
+        context.electronPlatformName,
+        normalizeElectronArchitecture(context.arch)
+      )
+    }
     prunePackagedRuntimeNodeModules(resourcesDir, context.electronPlatformName, context.arch)
     minifyPackagedRuntimeNodeModules(resourcesDir)
     prunePackagedUnusedSharedFiles(resourcesDir)
@@ -859,6 +864,9 @@ module.exports = {
     if (context.electronPlatformName === 'linux') {
       // Strip group/world write bits so deb/rpm/AppImage never unpack 0777/0666 runtime binaries or chrome-sandbox.
       stripGroupWorldWritePermissions(context.appOutDir)
+    }
+    if (context.electronPlatformName === 'win32' && process.env.ORCA_RELAY_MSI_BUILD === '1') {
+      pruneRelayMsiBundle({ appOutDir: context.appOutDir, resourcesDir, arch: context.arch })
     }
     // Before app signing/packaging so the read-only compile cache is sealed into the bundle and flows into all formats.
     await generateNodeCompileCache({

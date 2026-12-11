@@ -12,8 +12,6 @@ import RecentTabSwitcher from '../components/tab-bar/recent-switcher/RecentTabSw
 import { SkillFreshnessUpdateDialogHost } from '../components/skills/freshness/SkillFreshnessUpdateDialogHost'
 import { NativeChatResumeToasts } from '../components/native-chat-recovery/toast/NativeChatResumeToastHost'
 import { McpStaleTerminalsStartupOffer } from '../components/settings/mcp-servers/McpStaleTerminalsStartupOffer'
-import { LanguagePackDiscoveryHost } from '../components/languages/LanguagePackDiscoveryHost'
-import { PluginInstallTrustDialogHost } from '../components/plugins/dialogs/PluginInstallTrustDialogHost'
 import { ZoomOverlay } from './chrome/ZoomOverlay'
 import { HistorySwipeIndicator } from './chrome/HistorySwipeIndicator'
 import { WslMoveDialogHost } from '../components/wsl-move/WslMoveDialog'
@@ -46,7 +44,6 @@ import {
   DeleteWorktreeDialog,
   DiagramViewerModal,
   DictationController,
-  FeatureTipsModal,
   FeatureWallModal,
   FloatingTerminalPanel,
   NativeChatAccountUsageDialog,
@@ -58,7 +55,6 @@ import {
   QuickOpen,
   RemoteServerUpdateDialog,
   SetupGuideModal,
-  SetupGuideTelemetryObserver,
   SshPassphraseDialog,
   StatusBar,
   WorkspaceCleanupDialog
@@ -83,7 +79,6 @@ export const AppRootSurfaces = memo(function AppRootSurfaces(props: {
   // Subscribe only to consumed settings so unrelated preferences cannot rerender every overlay.
   const voiceEnabled = useAppStore(selectAppRootSurfaceVoiceEnabled)
   const statusBarVisible = useAppStore((s) => s.statusBarVisible)
-  const persistedUIReady = useAppStore((s) => s.persistedUIReady)
   const dictationState = useAppStore((s) => s.dictationState)
   const updateStatus = useAppStore((s) => s.updateStatus)
   const activeContextualTourId = useAppStore((s) => s.activeContextualTourId)
@@ -214,17 +209,7 @@ export const AppRootSurfaces = memo(function AppRootSurfaces(props: {
             <FeatureWallModal />
           </ModalBoundary>
         ) : null}
-        {mountedLazyModalIds.has('feature-tips') ? (
-          <ModalBoundary boundaryId="modal.feature-tips" resetKey={activeModal === 'feature-tips'}>
-            <FeatureTipsModal />
-          </ModalBoundary>
-        ) : null}
       </Suspense>
-      {persistedUIReady && (
-        <Suspense fallback={null}>
-          <SetupGuideTelemetryObserver />
-        </Suspense>
-      )}
       {activeContextualTourId !== null && (
         <Suspense fallback={null}>
           <ContextualTourOverlay />
@@ -241,11 +226,6 @@ export const AppRootSurfaces = memo(function AppRootSurfaces(props: {
         <NativeChatResumeToasts />
         <McpStaleTerminalsStartupOffer />
       </OverlayBoundary>
-      <LanguagePackDiscoveryHost
-        onboardingKnown={onboardingGate.onboarding !== null}
-        onboardingVisible={onboardingGate.shouldRender}
-      />
-      <PluginInstallTrustDialogHost />
       <OverlayBoundary boundaryId="overlay.zoom" resetKey={activeView}>
         <ZoomOverlay />
       </OverlayBoundary>

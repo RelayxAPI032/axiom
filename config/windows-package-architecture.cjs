@@ -23,8 +23,8 @@ function getWindowsInstallerArtifactName(env = process.env) {
 
 function getWindowsMsiArtifactName(env = process.env) {
   return isWindowsArm64Build(env)
-    ? 'kvax-agent-windows-setup-arm64.${ext}'
-    : 'kvax-agent-windows-setup.${ext}'
+    ? 'axiom-windows-setup-arm64.${ext}'
+    : 'axiom-windows-setup.${ext}'
 }
 
 // Why: electron-updater reads latest.yml on every Windows arch; arm64 installs need their own manifest.

@@ -62,7 +62,7 @@ function patchMsiInstallDirUi(projectFilePath) {
   const unexpected = [...sharedEntries, ...removedEntries].find((entry) => !occursOnce(entry))
   if (unexpected || addedEntries.some((entry) => authored.includes(entry))) {
     throw new Error(
-      `Cannot configure per-machine MSI folder picker in ${projectFilePath}` +
+      `Cannot configure the per-machine MSI installer folder picker in ${projectFilePath}` +
         '. The electron-builder WiX template changed or is partially patched.' +
         (unexpected ? ` Expected one entry matching ${unexpected}` : '')
     )

@@ -3,8 +3,8 @@ import path from 'node:path'
 import type { App } from 'electron'
 import type { AppIdentity } from '../../../shared/app-lifecycle/identity/app-identity'
 
-const BASE_APP_NAME = 'KVAX Agent'
-const BASE_APP_USER_MODEL_ID = 'com.kvax.agent'
+const BASE_APP_NAME = 'Axiom'
+const BASE_APP_USER_MODEL_ID = 'com.relayx.axiom'
 const MAX_LABEL_LENGTH = 80
 
 export type DevInstanceIdentity = AppIdentity & {

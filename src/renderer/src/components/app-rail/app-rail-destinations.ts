@@ -17,6 +17,7 @@ const DESTINATION_VISIBLE: Record<
   AppRailDestinationId,
   (settings: AppState['settings']) => boolean
 > = {
+  'relay-api': () => true,
   tasks: (settings) => settings?.showTasksButton !== false,
   automations: shouldShowAutomationsButton,
   artifacts: shouldShowArtifactsButton,
@@ -26,14 +27,16 @@ const DESTINATION_VISIBLE: Record<
 }
 
 // The settings Settings' "Show … button" switches write, so Customize persists through the same path.
-const DESTINATION_SETTING: Record<
-  AppRailDestinationId,
-  | 'showTasksButton'
-  | 'showAutomationsButton'
-  | 'showArtifactsButton'
-  | 'showSkillsButton'
-  | 'showPluginsButton'
-  | 'showMobileButton'
+const DESTINATION_SETTING: Partial<
+  Record<
+    AppRailDestinationId,
+    | 'showTasksButton'
+    | 'showAutomationsButton'
+    | 'showArtifactsButton'
+    | 'showSkillsButton'
+    | 'showPluginsButton'
+    | 'showMobileButton'
+  >
 > = {
   tasks: 'showTasksButton',
   automations: 'showAutomationsButton',
@@ -45,10 +48,14 @@ const DESTINATION_SETTING: Record<
 
 /** Show or hide a rail page. Like Settings' switch, hiding the current page leaves it open; only the button goes. */
 export function setRailDestinationShown(id: AppRailDestinationId, shown: boolean): void {
-  void useAppStore.getState().updateSettings({ [DESTINATION_SETTING[id]]: shown })
+  const setting = DESTINATION_SETTING[id]
+  if (setting) {
+    void useAppStore.getState().updateSettings({ [setting]: shown })
+  }
 }
 
 const DESTINATION_OPEN: Record<AppRailDestinationId, (state: AppState) => void> = {
+  'relay-api': (state) => state.openRelayApiPage(),
   tasks: (state) => state.openTaskPage(),
   automations: (state) => state.openAutomationsPage(),
   artifacts: (state) => state.openArtifactsPage(),

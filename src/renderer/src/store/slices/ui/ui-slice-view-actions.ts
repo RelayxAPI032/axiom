@@ -135,6 +135,19 @@ export function createUiViewActions(set: UISliceSet, get: UISliceGet): Partial<U
         activeView: state.previousViewBeforeArtifacts,
         worktreeNavHistoryIndex: rewindHistoryIndexPastView(state, 'artifacts')
       })),
+    openRelayApiPage: () => {
+      get().recordViewVisit('relay-api')
+      set((state) => ({
+        activeView: 'relay-api',
+        previousViewBeforeRelayApi:
+          state.activeView === 'relay-api' ? state.previousViewBeforeRelayApi : state.activeView
+      }))
+    },
+    closeRelayApiPage: () =>
+      set((state) => ({
+        activeView: state.previousViewBeforeRelayApi,
+        worktreeNavHistoryIndex: rewindHistoryIndexPastView(state, 'relay-api')
+      })),
     openMobilePage: () =>
       set((state) => ({
         activeView: 'mobile',

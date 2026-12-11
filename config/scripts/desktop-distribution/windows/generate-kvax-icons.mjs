@@ -9,36 +9,40 @@ import { buildWindowsIcoFromPng, resizeImage } from './trim-windows-icon-source.
 const resources = fileURLToPath(new URL('../../../../resources/', import.meta.url))
 const viewBoxSize = 256
 const center = viewBoxSize / 2
-const supersampling = 2
 const tileHalfSize = 122
 const macTileHalfSize = 103
+const bezelWidth = 2.2
+const recessWidth = 1
 const gradientMidpoint = 0.55
 
 const standard = {
-  top: 0x0d131d,
-  bottom: 0x172234,
-  rim: 0x324766,
-  mark: [0xf8fafc, 0x38bdf8, 0x818cf8]
+  tile: [0x070a10, 0x111827],
+  ambient: 0x1e2e4a,
+  bezel: [0x2e405e, 0x1b2538],
+  blades: [0xffffff, 0xe2e8f0, 0x93c5fd],
+  keystone: [0xe0f2fe, 0x38bdf8, 0x818cf8]
 }
-const development = { ...standard, rim: 0xa76d2a }
+const development = { ...standard, bezel: [0xb48a4e, 0x594432] }
 const cobalt = {
-  top: 0x0a1637,
-  bottom: 0x193a7a,
-  rim: 0x3764a7,
-  mark: [0xeff8ff, 0x40d5ff, 0x5695ff]
+  ...standard,
+  tile: [0x091328, 0x132b51],
+  ambient: 0x234d7a,
+  bezel: [0x385e93, 0x1c355b],
+  keystone: [0xe6f4ff, 0x4ac6ff, 0x638bfa]
 }
 const watercolor = {
-  top: 0x211634,
-  bottom: 0x16363f,
-  rim: 0x585184,
-  mark: [0xf9eeff, 0xbc9bff, 0x29d9c5]
+  tile: [0x201a31, 0x173138],
+  ambient: 0x463756,
+  bezel: [0x5d5279, 0x314d58],
+  blades: [0xfffaff, 0xe8e0f2, 0xb1d4db],
+  keystone: [0xf4edff, 0xb4a1f4, 0x6bc8ca]
 }
 
 function readMark() {
   const svg = readFileSync(join(resources, 'logo.svg'), 'utf8')
   const paths = [...svg.matchAll(/<path\b[^>]*\sd="([^"]+)"/g)]
-  if (paths.length === 0) {
-    throw new Error('resources/logo.svg contains no paths')
+  if (paths.length < 2) {
+    throw new Error('resources/logo.svg must contain blade paths followed by a keystone path')
   }
 
   return paths.map(([, path]) => {
@@ -50,22 +54,41 @@ function readMark() {
   })
 }
 
-const mark = readMark()
-const markYCoordinates = mark.flatMap((polygon) => polygon.map(([, y]) => y))
-const markTop = Math.min(...markYCoordinates)
-const markBottom = Math.max(...markYCoordinates)
+const polygons = readMark()
+const keystone = polygons.pop()
+const blades = polygons
+const bladeYs = blades.flatMap((polygon) => polygon.map(([, y]) => y))
+const bladeTop = Math.min(...bladeYs)
+const bladeBottom = Math.max(...bladeYs)
+const keystoneXs = keystone.map(([x]) => x)
+const keystoneYs = keystone.map(([, y]) => y)
+const keystoneLeft = Math.min(...keystoneXs)
+const keystoneRight = Math.max(...keystoneXs)
+const keystoneTop = Math.min(...keystoneYs)
+const keystoneBottom = Math.max(...keystoneYs)
 
 function rgba(rgb) {
   return Buffer.from([rgb >>> 16, (rgb >>> 8) & 255, rgb & 255, 255])
 }
 
-function blend(from, to, progress) {
+function blend(from, to, progress, brightness = 0) {
   const color = Buffer.allocUnsafe(4)
   for (let channel = 0; channel < 3; channel++) {
-    color[channel] = Math.round(from[channel] + (to[channel] - from[channel]) * progress)
+    const value = from[channel] + (to[channel] - from[channel]) * progress + brightness
+    color[channel] = Math.max(0, Math.min(255, Math.round(value)))
   }
   color[3] = 255
   return color
+}
+
+function sampleGradient([light, middle, dark], progress, brightness = 0) {
+  return progress <= gradientMidpoint
+    ? blend(light, middle, progress / gradientMidpoint, brightness)
+    : blend(middle, dark, (progress - gradientMidpoint) / (1 - gradientMidpoint), brightness)
+}
+
+function radialFalloff(distanceSquared) {
+  return Math.max(0, 1 - distanceSquared) ** 2
 }
 
 function squircleHalfWidth(y, radius) {
@@ -86,21 +109,42 @@ function intersectPolygon(polygon, y) {
 }
 
 function renderIcon(size, palette, radius = tileHalfSize) {
+  const supersampling = size === 1024 ? 2 : 4
   const width = size * supersampling
   const data = Buffer.alloc(width * width * 4)
   const pixelsPerUnit = width / viewBoxSize
   const markScale = radius / 140
   const markInset = center * (1 - markScale)
-  const rim = rgba(palette.rim)
-  const top = rgba(palette.top)
-  const bottom = rgba(palette.bottom)
-  const [markLight, markMid, markDark] = palette.mark.map(rgba)
-  const rimWidth = 2.25
+  const [tileTop, tileBottom] = palette.tile.map(rgba)
+  const [bezelTop, bezelBottom] = palette.bezel.map(rgba)
+  const recess = rgba(0x070b12)
+  const ambient = rgba(palette.ambient)
+  const bladeColors = palette.blades.map(rgba)
+  const keystoneColors = palette.keystone.map(rgba)
+  const haloColor = keystoneColors[1]
+  const haloX = markInset + ((keystoneLeft + keystoneRight) / 2) * markScale
+  const haloY = markInset + ((keystoneTop + keystoneBottom) / 2) * markScale
+  const haloRadiusX = (keystoneRight - keystoneLeft) * markScale
+  const haloRadiusY = (keystoneBottom - keystoneTop) * markScale
+  const studioX = center - radius * 0.53
+  const studioY = center - radius * 0.6
+  const studioRadius = radius * 1.45
+
+  function pixelAt(coordinate) {
+    return Math.ceil(coordinate * pixelsPerUnit - 0.5)
+  }
 
   function paintSpan(row, left, right, color) {
-    const start = Math.ceil(left * pixelsPerUnit - 0.5)
-    const end = Math.ceil(right * pixelsPerUnit - 0.5)
-    data.fill(color, (row + start) * 4, (row + end) * 4)
+    data.fill(color, (row + pixelAt(left)) * 4, (row + pixelAt(right)) * 4)
+  }
+
+  function paintPolygon(row, polygon, y, color) {
+    const crossings = intersectPolygon(polygon, y)
+    for (let index = 0; index < crossings.length; index += 2) {
+      const left = markInset + crossings[index] * markScale
+      const right = markInset + crossings[index + 1] * markScale
+      paintSpan(row, left, right, color)
+    }
   }
 
   for (let row = 0; row < width; row++) {
@@ -109,28 +153,42 @@ function renderIcon(size, palette, radius = tileHalfSize) {
     if (outer === 0) {
       continue
     }
+
     const rowOffset = row * width
-    const inner = squircleHalfWidth(y, radius - rimWidth)
+    const inset = squircleHalfWidth(y, radius - bezelWidth)
+    const inner = squircleHalfWidth(y, radius - bezelWidth - recessWidth)
     const tileProgress = (y - (center - radius)) / (2 * radius)
-    paintSpan(rowOffset, center - outer, center + outer, rim)
-    paintSpan(rowOffset, center - inner, center + inner, blend(top, bottom, tileProgress))
+    paintSpan(rowOffset, center - outer, center + outer, blend(bezelTop, bezelBottom, tileProgress))
+    paintSpan(rowOffset, center - inset, center + inset, recess)
+
+    const base = blend(tileTop, tileBottom, tileProgress)
+    const studioDY = ((y - studioY) / studioRadius) ** 2
+    const haloDY = ((y - haloY) / haloRadiusY) ** 2
+    const right = pixelAt(center + inner)
+    for (let column = pixelAt(center - inner); column < right; column++) {
+      const x = (column + 0.5) / pixelsPerUnit
+      const studioLight = 0.48 * radialFalloff(studioDY + ((x - studioX) / studioRadius) ** 2)
+      const haloLight = 0.14 * radialFalloff(haloDY + ((x - haloX) / haloRadiusX) ** 2)
+      const pixel = (rowOffset + column) * 4
+      for (let channel = 0; channel < 3; channel++) {
+        const lit = base[channel] + (ambient[channel] - base[channel]) * studioLight
+        data[pixel + channel] = Math.round(lit + (haloColor[channel] - lit) * haloLight)
+      }
+      data[pixel + 3] = 255
+    }
 
     const markY = (y - markInset) / markScale
-    if (markY < markTop || markY >= markBottom) {
-      continue
-    }
-    const progress = (markY - markTop) / (markBottom - markTop)
-    const color =
-      progress <= gradientMidpoint
-        ? blend(markLight, markMid, progress / gradientMidpoint)
-        : blend(markMid, markDark, (progress - gradientMidpoint) / (1 - gradientMidpoint))
-    for (const polygon of mark) {
-      const crossings = intersectPolygon(polygon, markY)
-      for (let index = 0; index < crossings.length; index += 2) {
-        const left = markInset + crossings[index] * markScale
-        const right = markInset + crossings[index + 1] * markScale
-        paintSpan(rowOffset, left, right, color)
+    if (markY >= bladeTop && markY < bladeBottom) {
+      const progress = (markY - bladeTop) / (bladeBottom - bladeTop)
+      const brushing = 0.8 * Math.sin(markY * 2.4) * Math.sin(markY * 0.67)
+      const color = sampleGradient(bladeColors, progress, brushing)
+      for (const polygon of blades) {
+        paintPolygon(rowOffset, polygon, markY, color)
       }
+    }
+    if (markY >= keystoneTop && markY < keystoneBottom) {
+      const progress = (markY - keystoneTop) / (keystoneBottom - keystoneTop)
+      paintPolygon(rowOffset, keystone, markY, sampleGradient(keystoneColors, progress))
     }
   }
 
@@ -148,7 +206,7 @@ function writeIcon(relativePath, image) {
 const buildIcon = renderIcon(1024, standard)
 const buildPng = writeIcon('build/icon.png', buildIcon)
 writeFileSync(join(resources, 'build', 'icon.ico'), buildWindowsIcoFromPng(buildPng))
-writeIcon('icon.png', resizeImage(buildIcon, 256, 256))
+writeIcon('icon.png', renderIcon(256, standard))
 writeIcon('icon-dev.png', renderIcon(256, development))
 writeIcon('icon-dev-mac.png', renderIcon(256, development, macTileHalfSize))
 writeIcon('app-icons/orca-blue.png', renderIcon(512, cobalt))

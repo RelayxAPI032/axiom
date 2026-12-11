@@ -21,8 +21,8 @@ import {
 import { declineBackgroundClientCertificates } from './network-compatibility/background-client-certificate-guard'
 
 const DEV_PARENT_SHUTDOWN_GRACE_MS = 3000
-const PACKAGED_USER_DATA_DIR_NAME = 'kvax-agent'
-const DEV_USER_DATA_DIR_NAME = 'kvax-agent-dev'
+const PACKAGED_USER_DATA_DIR_NAME = 'axiom-agent'
+const DEV_USER_DATA_DIR_NAME = 'axiom-agent-dev'
 const HTTP1_COMPATIBILITY_ENV_VAR = 'ORCA_DISABLE_HTTP2'
 const TRUE_ENV_VALUES = new Set(['1', 'true', 'yes', 'on'])
 const FALSE_ENV_VALUES = new Set(['0', 'false', 'no', 'off'])
@@ -85,6 +85,8 @@ export function configureElectronNetworkCompatibility(
 }
 
 export function disableUnsupportedChromiumFeatures(): void {
+  app.commandLine.appendSwitch('disable-background-networking')
+  app.commandLine.appendSwitch('disable-component-update')
   appendDisabledChromiumFeatures([...DISABLED_CHROMIUM_FEATURES])
 }
 
@@ -343,7 +345,7 @@ export function enableMainProcessGpuFeatures(): void {
   // #50940: Chromium 156 has no Ganesh/GL hardware mode on macOS, so disable-skia-graphite forces software compositing and disables WebGL.
 
   // Each terminal consumes WebGL context capacity; raise the default 16 limit while keeping leaks bounded.
-  app.commandLine.appendSwitch('max-active-webgl-contexts', '128')
+  app.commandLine.appendSwitch('max-active-webgl-contexts', '32')
 
   const waylandSession = isCurrentLinuxWaylandSession()
   if (waylandSession) {

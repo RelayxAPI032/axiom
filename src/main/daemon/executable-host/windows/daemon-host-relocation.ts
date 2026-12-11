@@ -44,7 +44,7 @@ export type RelocatedDaemonHost = {
 
 const HOST_SUBDIR = 'daemon-host'
 // Keep runtimes out of roaming storage.
-const LOCAL_HOST_ROOT_NAME = 'KVAX Agent'
+const LOCAL_HOST_ROOT_NAME = 'Axiom'
 
 // Match getDaemonEntryPath() so relocation copies the same entry the install runtime would fork.
 function resolveEntrySourcePath(resourcesPath: string, observedEntryPath?: string): string {

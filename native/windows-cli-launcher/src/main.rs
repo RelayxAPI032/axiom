@@ -51,13 +51,13 @@ fn main() {
         ))
     };
 
-    let Some(electron_path) = ["KVAX Agent.exe", "Orca.exe"]
+    let Some(electron_path) = ["Axiom.exe", "KVAX Agent.exe", "Orca.exe"]
         .into_iter()
         .map(|name| app_directory.join(name))
         .find(|path| path.is_file())
     else {
         fail(&format!(
-            "Unable to locate KVAX Agent.exe or Orca.exe in \"{}\"",
+            "Unable to locate Axiom.exe, KVAX Agent.exe, or Orca.exe in \"{}\"",
             app_directory.display()
         ));
     };
