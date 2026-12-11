@@ -1,6 +1,4 @@
 import classicIconUrl from '../../../../../../resources/icon.png?url'
-import watercolorIconUrl from '../../../assets/app-icons/orca-watercolor-preview.webp?url'
-import blueIconUrl from '../../../assets/app-icons/orca-blue-preview.webp?url'
 import {
   CUSTOM_APP_ICON_ID,
   DEFAULT_APP_ICON_ID,
@@ -10,8 +8,8 @@ import {
 
 export const APP_ICON_URLS = {
   classic: classicIconUrl,
-  watercolor: watercolorIconUrl,
-  blue: blueIconUrl
+  watercolor: classicIconUrl,
+  blue: classicIconUrl
 } satisfies Record<BuiltInAppIconId, string>
 
 /** The built-in icon the app shows; a custom icon falls back to Classic, as main does when its file is gone. */

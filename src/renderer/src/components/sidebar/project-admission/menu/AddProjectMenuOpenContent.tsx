@@ -1,4 +1,4 @@
-import React, { useCallback, useRef, useState } from 'react'
+import React, { useCallback, useRef } from 'react'
 import { FolderOpen, Globe, Plus, type LucideIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import {
@@ -8,17 +8,12 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
-import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
-import type { AddRemoteHostMode } from '../../host-admission/ssh/AddRemoteHostDialog'
+import { LOCAL_EXECUTION_HOST_ID } from '../../../../../../shared/execution-host/execution-host'
 import type {
   AddProjectMenuAction,
   AddRepoDialogEntryRequest
 } from '../dialog/add-repo-dialog-types'
-import { useAddRepoHostSelection } from '../host-selection/use-add-repo-host-selection'
-import { AddProjectHostSubmenu } from './AddProjectHostSubmenu'
 import { launchAddProjectMenuAction } from './launch-add-project-menu-action'
-
-const NOOP_SET_STEP = (): void => {}
 
 const ACTION_ITEMS: readonly {
   action: AddProjectMenuAction
@@ -46,10 +41,8 @@ const ACTION_ITEMS: readonly {
 ]
 
 export function AddProjectMenuOpenContent({
-  defaultHostId,
   onOpenEntryRequest,
   onBeforeLaunchAction,
-  onOpenRemoteHostDialog,
   onNavigateBack,
   onCloseAutoFocus,
   onCloseMenu,
@@ -60,10 +53,8 @@ export function AddProjectMenuOpenContent({
   preserveWorkspaceBoardOpen,
   rowVariant = 'default'
 }: {
-  defaultHostId: ExecutionHostId | null
   onOpenEntryRequest: (request: AddRepoDialogEntryRequest) => void
   onBeforeLaunchAction?: () => void
-  onOpenRemoteHostDialog: (mode: AddRemoteHostMode) => void
   onNavigateBack?: () => void
   onCloseAutoFocus?: (event: Event) => void
   onCloseMenu: () => void
@@ -75,37 +66,23 @@ export function AddProjectMenuOpenContent({
   rowVariant?: 'default' | 'combobox'
 }): React.JSX.Element {
   const t = useTranslate()
-  const [hostSubOpen, setHostSubOpen] = useState(false)
   const browseItemRef = useRef<HTMLDivElement>(null)
-  const hostSelection = useAddRepoHostSelection({
-    isOpen: true,
-    setStep: NOOP_SET_STEP,
-    defaultHostId
-  })
 
   const handleSelectAction = useCallback(
     (action: AddProjectMenuAction) => {
-      const targetHostId = hostSelection.selectedHostId
-      if (!targetHostId) {
-        return
-      }
       onCloseMenu()
       onBeforeLaunchAction?.()
       // Why: the menu is already closed, so a native picker failure needs a visible error.
-      launchAddProjectMenuAction({ action, hostId: targetHostId, onOpenEntryRequest }).catch(
-        (err: unknown) => toast.error(err instanceof Error ? err.message : String(err))
-      )
+      launchAddProjectMenuAction({
+        action,
+        hostId: LOCAL_EXECUTION_HOST_ID,
+        onOpenEntryRequest
+      }).catch((err: unknown) => toast.error(err instanceof Error ? err.message : String(err)))
     },
-    [hostSelection.selectedHostId, onBeforeLaunchAction, onCloseMenu, onOpenEntryRequest]
+    [onBeforeLaunchAction, onCloseMenu, onOpenEntryRequest]
   )
 
-  const actionsDisabled = !hostSelection.selectedHostId
   const isComboboxRows = rowVariant === 'combobox'
-  const closeHostSubmenu = (): void => {
-    if (hostSubOpen) {
-      setHostSubOpen(false)
-    }
-  }
 
   return (
     <DropdownMenuContent
@@ -124,7 +101,7 @@ export function AddProjectMenuOpenContent({
         }
       }}
       onKeyDown={(event) => {
-        if (!onNavigateBack || hostSubOpen) {
+        if (!onNavigateBack) {
           return
         }
         if (event.key === 'ArrowLeft' || event.key === 'Escape') {
@@ -136,35 +113,17 @@ export function AddProjectMenuOpenContent({
       }}
     >
       <div
-        className={cn(
-          'flex items-center justify-between gap-2',
-          isComboboxRows ? 'h-8 px-2.5' : 'min-h-[26px] py-0.5 pr-1 pl-2.5'
-        )}
+        className={cn('flex items-center px-2.5', isComboboxRows ? 'h-8' : 'min-h-[26px] py-0.5')}
       >
         <span className="shrink-0 text-2xs font-semibold text-muted-foreground select-none">
           {t('auto.components.sidebar.SidebarHeader.addProject', 'Add project')}
         </span>
-        <AddProjectHostSubmenu
-          hostSelection={hostSelection}
-          subOpen={hostSubOpen}
-          onSubOpenChange={setHostSubOpen}
-          onOpenRemoteHostDialog={(mode) => {
-            onBeforeLaunchAction?.()
-            onOpenRemoteHostDialog(mode)
-          }}
-          onHostPicked={() => {
-            requestAnimationFrame(() => browseItemRef.current?.focus())
-          }}
-          preserveWorkspaceBoardOpen={preserveWorkspaceBoardOpen}
-        />
       </div>
       {ACTION_ITEMS.map(({ action, Icon, label, showShortcut }) => (
         <DropdownMenuItem
           key={action}
           ref={action === 'browse' ? browseItemRef : undefined}
           variant={isComboboxRows ? 'combobox' : 'default'}
-          disabled={actionsDisabled}
-          onPointerMove={closeHostSubmenu}
           onSelect={() => handleSelectAction(action)}
         >
           {isComboboxRows ? (

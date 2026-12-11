@@ -1,5 +1,7 @@
 # Axiom
 
+简体中文 | [English](./README.en.md)
+
 > [!NOTE]
 > **本项目基于开源项目 [stablyai/orca](https://github.com/stablyai/orca)（MIT License）进行二次开发与开源。** 本仓库完整保留上游的 [MIT 许可协议与原始版权声明](./LICENSE)，感谢 Orca 原作者及社区贡献者。
 
@@ -7,29 +9,30 @@
 
 [![MIT License](https://img.shields.io/badge/License-MIT-blue)](./LICENSE)
 [![Windows MSI](https://img.shields.io/badge/Windows-MSI-0078D4)](https://github.com/RelayxAPI032/axiom/releases)
+[![Windows Portable ZIP](https://img.shields.io/badge/Windows-Portable%20ZIP-0078D4)](https://github.com/RelayxAPI032/axiom/releases)
 [![macOS DMG](https://img.shields.io/badge/macOS-DMG-555555)](https://github.com/RelayxAPI032/axiom/releases)
 [![GitHub Releases](https://img.shields.io/badge/GitHub-Releases-24292F?logo=github)](https://github.com/RelayxAPI032/axiom/releases)
 
-Axiom 聚焦本地多 Agent 对话与终端协同、Git 项目开发，以及固定中转站 RelayX API 的可视化密钥管理。发行版精简了与本地工作流无关的依赖，并停用了上游第三方云接入、Bots 和遥测功能。
+Axiom 专注于本地多 Agent 开发，集成 Agent 对话、终端协同、Git 项目开发和 RelayX API 密钥管理。发行版统一使用 Axiom 品牌，并移除了上游远程服务器、SSH 主机、云端认证、Bots 和遥测功能。
 
 ## 核心特性
 
 - **多 Agent 对话与终端工作台。** 并行管理 Claude Code、Codex、Antigravity、Gemini CLI、Grok、OpenCode、MiniMax Code、DeepSeek Harness、Copilot CLI、Pi、Oh My Pi 等编程 Agent。用 Git 工作树隔离任务，在同一工作台审阅差异和提交改动。
 - **左侧常驻「API 管理」。** 采用类似 CC-Switch 的交互，点击顶部横排 Agent 徽标切换配置。每个配置槽位可独立设置 API 密钥、默认模型、上下文窗口、最大输出令牌数、推理强度和备注，并可随时测试连通性和查看响应耗时。
 - **只读检测与一键导入。** 读取受支持的本机 CLI 配置，保留原文件。用户确认导入后，密钥写入 Axiom 的本地加密存储 `~/.axiom-agent/relay-keys.enc`。
-- **跨平台支持与独立运行。** Windows 使用独立的 `Axiom.exe`，将用户数据与本地运行数据分别存放在 `%APPDATA%\axiom-agent` 和 `%LOCALAPPDATA%\Axiom`。macOS 使用独立的 `Axiom.app` 和 `/tmp/.axiom-daemon-*` 守护进程路径。Axiom 与原版 Orca 可各自打开窗口并行运行，互不冲突。
+- **Windows 和 macOS 独立运行。** Windows 使用独立的 `Axiom.exe`，将用户数据与本地运行数据分别存放在 `%APPDATA%\axiom-agent` 和 `%LOCALAPPDATA%\Axiom`。macOS 使用独立的 `Axiom.app` 和 `/tmp/.axiom-daemon-*` 守护进程路径。Axiom 与原版 Orca 可各自打开窗口并行运行，互不冲突。
 - **首次启动环境检测与一键安装。** 启动引导自动检测 `Node.js`、`npm`、`Git`，以及 Claude Code、Codex、Antigravity、Gemini CLI、Grok 和 OpenCode。macOS 上也会检测 `Homebrew`。点击缺失项旁的「安装」，引导会自动输入并运行官方安装命令，实时显示命令行日志，安装成功后自动刷新为「已安装」。也可一键唤起系统终端运行安装命令。
-- **Windows 瘦身 MSI。** 打包阶段裁剪约 138 MB 的未压缩资源，包括冗余依赖及非目标架构的二进制文件。安装包使用需管理员权限的每机安装模式，支持自定义盘符和目录。
+- **Windows 瘦身 MSI 与绿色便携版 ZIP。** 打包阶段裁剪约 138 MB 的未压缩资源，包括冗余依赖及非目标架构的二进制文件。MSI 采用每机安装模式，支持自定义盘符和目录，安装时需要管理员权限。便携版包含 `Axiom.exe` 和运行所需文件，解压即可运行。
 - **Windows 与 macOS 均支持检查更新。** 客户端通过 GitHub Releases 检查新版并显示更新日志。选择更新后，Windows 自动下载并启动新版 `.msi`，若该版本未附带 MSI，则打开发布页。macOS 自动下载并挂载与芯片架构匹配的新版 `.dmg`。
 
 ## 下载与安装
 
-从 [Axiom Releases](https://github.com/RelayxAPI032/axiom/releases) 的发布附件中选择对应平台的安装包。
+从 [Axiom Releases](https://github.com/RelayxAPI032/axiom/releases) 下载对应平台的发行包。
 
 ### Windows
 
-1. 下载 `axiom-windows-setup.msi`。
-2. 双击运行 MSI，在安装向导中选择目录，例如 `D:\Axiom`。按 Windows 提示授予管理员权限。
+- **安装包（MSI）**：下载 `axiom-windows-setup.msi`，双击打开安装向导。安装时支持自选盘符和目录，例如 `D:\Axiom`。按 Windows 提示授予管理员权限。
+- **绿色便携版（ZIP）**：下载 `axiom-windows-x64-portable.zip` 并完整解压，然后双击 `Axiom\Axiom.exe` 启动，无需安装。
 
 ### macOS
 
@@ -54,12 +57,12 @@ Axiom 聚焦本地多 Agent 对话与终端协同、Git 项目开发，以及固
 
 ## 架构
 
-| 模块                                                              | 职责                                                                                                               |
-| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| [桌面界面](./src/renderer)                                        | 以 React 和 TypeScript 实现 Agent 对话、终端、Git 工作区和「API 管理」。                                           |
-| [Electron 主进程](./src/main) 与 [预加载层](./src/preload)        | 管理 Agent 进程、终端与工作树，通过 IPC 提供桌面能力。                                                             |
-| [RelayX 配置与存储](./src/main/relay-keys)                        | 加密保存密钥、只读检测 CLI 配置、探测连接并生成受管配置。API 通道与路径定义在[共享配置](./src/shared/relay-keys)。 |
-| [Windows 发行脚本](./config/scripts/desktop-distribution/windows) | 通过 electron-builder 生成 MSI，裁剪冗余资源并配置安装目录选择。                                                   |
+| 模块                                                                       | 职责                                                                                                                                                                                                                                              |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [桌面界面](./src/renderer/src/main.tsx)                                    | 以 React 和 TypeScript 实现 Agent 对话、终端、Git 工作区和「API 管理」。                                                                                                                                                                          |
+| [Electron 主进程](./src/main/index.ts)与[预加载层](./src/preload/index.ts) | 管理 Agent 进程、终端与工作树，通过 IPC 提供桌面能力。                                                                                                                                                                                            |
+| [RelayX 配置与存储](./src/main/relay-keys/relay-keys-service.ts)           | 加密保存密钥、只读检测 CLI 配置、探测连接并生成受管配置。API 通道与路径定义在[共享配置](./src/shared/relay-keys/relay-endpoint-config.ts)。                                                                                                       |
+| Windows 发行脚本                                                           | [MSI 脚本](./config/scripts/desktop-distribution/windows/build-win-relay-msi.mjs)通过 electron-builder 生成安装包。[ZIP 脚本](./config/scripts/desktop-distribution/windows/package-win-portable-zip.mjs)将已构建的程序和运行时文件打包为便携版。 |
 
 ## 本地开发与打包
 
@@ -72,11 +75,14 @@ pnpm install
 pnpm dev
 ```
 
-在 Windows 上从仓库根目录打包 MSI，默认生成 x64 安装包 `dist/axiom-windows-setup.msi`。
+在 Windows 上从仓库根目录依次构建 MSI 和便携版 ZIP。默认生成 x64 的 `dist/axiom-windows-setup.msi` 和 `dist/axiom-windows-x64-portable.zip`。ZIP 命令复用 MSI 构建留下的 `dist/win-unpacked`。
 
 ```powershell
 pnpm run build:win:relay:msi
+pnpm run build:win:relay:zip
 ```
+
+如果已设置 `ORCA_WINDOWS_ARM64_BUILD=1` 并构建了 ARM64 版 MSI，运行 `pnpm run build:win:relay:zip --arch=arm64` 可将 `dist/win-arm64-unpacked` 打包为 `dist/axiom-windows-arm64-portable.zip`。
 
 在 macOS 上从仓库根目录打包 DMG。
 
@@ -88,9 +94,17 @@ pnpm run build:mac:relay:dmg
 
 ## 发布新版本与客户端检查更新
 
-1. 更新 [`package.json`](./package.json) 的 `version`，例如 `1.4.215`。在 Windows 上打包生成 `dist/axiom-windows-setup.msi`。
-2. 推送同版本的 Tag（例如 `v1.4.215`）以触发 macOS 打包。在 [Axiom Releases](https://github.com/RelayxAPI032/axiom/releases) 的对应版本中填写更新日志并上传 `axiom-windows-setup.msi`，确认两个 macOS `.dmg` 也已上传。
-3. Release 发布后，Windows 和 macOS 用户都可通过「设置 → 检查更新」查看最新版本号和更新日志，并下载当前平台的安装包。
+1. 更新 [`package.json`](./package.json) 的 `version`，例如 `1.4.215`，然后在 Windows 上打包 MSI 和便携版 ZIP。
+2. 推送同版本的 Tag（例如 `v1.4.215`）以触发 macOS 打包。在 [Axiom Releases](https://github.com/RelayxAPI032/axiom/releases) 的对应版本中填写更新日志并上传两个 Windows 发行包。确认以下四个附件齐全。
+
+   | 平台                   | 发布附件                         |
+   | ---------------------- | -------------------------------- |
+   | Windows x64 安装包     | `axiom-windows-setup.msi`        |
+   | Windows x64 绿色便携版 | `axiom-windows-x64-portable.zip` |
+   | macOS Apple Silicon    | `axiom-macos-arm64.dmg`          |
+   | macOS Intel            | `axiom-macos-x64.dmg`            |
+
+3. Release 发布后，可通过「设置 → 检查更新」查看最新版本号和更新日志。Windows 更新使用 MSI，macOS 更新使用对应架构的 DMG。Windows 便携版用户可从发布页下载并解压新版 ZIP。
 
 ## 开源协议与致谢
 

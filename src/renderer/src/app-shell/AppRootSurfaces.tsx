@@ -14,7 +14,6 @@ import { NativeChatResumeToasts } from '../components/native-chat-recovery/toast
 import { McpStaleTerminalsStartupOffer } from '../components/settings/mcp-servers/McpStaleTerminalsStartupOffer'
 import { ZoomOverlay } from './chrome/ZoomOverlay'
 import { HistorySwipeIndicator } from './chrome/HistorySwipeIndicator'
-import { WslMoveDialogHost } from '../components/wsl-move/WslMoveDialog'
 import { AgentCliUpdateFailedDialogHost } from '../components/agent-cli-update/AgentCliUpdateFailedDialogHost'
 import { OrcaYamlTrustDialogHost } from '../components/sidebar/workspace-creation/hook-trust/OrcaYamlTrustDialogHost'
 import { MacosUpdateRequirementHost } from '../components/macos-update-requirement/MacosUpdateRequirementHost'
@@ -53,9 +52,7 @@ import {
   PreservedBranchBatchReviewModal,
   ProjectAddedDialog,
   QuickOpen,
-  RemoteServerUpdateDialog,
   SetupGuideModal,
-  SshPassphraseDialog,
   StatusBar,
   WorkspaceCleanupDialog
 } from './root-surfaces/app-root-lazy-surfaces'
@@ -82,8 +79,6 @@ export const AppRootSurfaces = memo(function AppRootSurfaces(props: {
   const dictationState = useAppStore((s) => s.dictationState)
   const updateStatus = useAppStore((s) => s.updateStatus)
   const activeContextualTourId = useAppStore((s) => s.activeContextualTourId)
-  const hasSshCredentialRequest = useAppStore((s) => s.sshCredentialQueue.length > 0)
-  const remoteServerUpdateDialogOpen = useAppStore((s) => s.remoteServerUpdateDialogOpen)
 
   return (
     <>
@@ -158,9 +153,6 @@ export const AppRootSurfaces = memo(function AppRootSurfaces(props: {
             <NativeChatAccountUsageDialog />
           </ModalBoundary>
         ) : null}
-        {/* Own store, not activeModal: another modal must never evict a running move. */}
-        <WslMoveDialogHost />
-        {/* Opened by toast, SSH host row and terminal pane. */}
         {activeModal === 'node-dist-mirror' ? (
           <ModalBoundary boundaryId="modal.node-dist-mirror" resetKey>
             <NodeDistMirrorDialog />
@@ -245,13 +237,6 @@ export const AppRootSurfaces = memo(function AppRootSurfaces(props: {
         ) : null}
         <OrcaYamlTrustDialogHost />
       </Suspense>
-      {hasSshCredentialRequest ? (
-        <Suspense fallback={null}>
-          <ModalBoundary boundaryId="modal.ssh-passphrase" resetKey={activeModal}>
-            <SshPassphraseDialog />
-          </ModalBoundary>
-        </Suspense>
-      ) : null}
       <ModalBoundary boundaryId="modal.markdown-template-picker" resetKey={activeModal}>
         <MarkdownTemplatePicker />
       </ModalBoundary>
@@ -307,13 +292,6 @@ export const AppRootSurfaces = memo(function AppRootSurfaces(props: {
       <OverlayBoundary boundaryId="overlay.skill-freshness-update-dialog">
         <SkillFreshnessUpdateDialogHost />
       </OverlayBoundary>
-      {remoteServerUpdateDialogOpen && (
-        <Suspense fallback={null}>
-          <OverlayBoundary boundaryId="overlay.remote-server-update-dialog">
-            <RemoteServerUpdateDialog />
-          </OverlayBoundary>
-        </Suspense>
-      )}
     </>
   )
 })

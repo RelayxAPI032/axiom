@@ -34,11 +34,6 @@ const PortsStatusSegment = lazyWithRetry(() =>
     default: module.PortsStatusSegment
   }))
 )
-const SshStatusSegment = lazyWithRetry(() =>
-  import('./host-connections/SshStatusSegment').then((module) => ({
-    default: module.SshStatusSegment
-  }))
-)
 
 export type StatusBarProps = {
   floatingTerminalOpen: boolean
@@ -64,8 +59,7 @@ export function StatusBarSurface({
     showFloatingWorkspaceAttentionDot,
     showGitBlame,
     showPorts,
-    showResourceUsage,
-    showSsh
+    showResourceUsage
   } = controller
   return (
     <div
@@ -107,7 +101,6 @@ export function StatusBarSurface({
             {petEnabled ? <PetStatusSegment /> : null}
             {showResourceUsage ? <ResourceUsageStatusSegment /> : null}
             {showPorts ? <PortsStatusSegment /> : null}
-            {showSsh ? <SshStatusSegment /> : null}
           </React.Suspense>
           {showFloatingTerminalToggle && (
             <FloatingTerminalIconContextMenu currentLocation="status-bar" className="relative">

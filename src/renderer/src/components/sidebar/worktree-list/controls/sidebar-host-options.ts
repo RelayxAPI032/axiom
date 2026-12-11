@@ -4,7 +4,6 @@ import type { Repo } from '../../../../../../shared/repository/repo-types'
 import type { WorkspaceHostScope } from '../../../../../../shared/ui-chrome/ui-chrome-types'
 import {
   ALL_EXECUTION_HOSTS_SCOPE,
-  LOCAL_EXECUTION_HOST_ID,
   toRuntimeExecutionHostId,
   type ExecutionHostId
 } from '../../../../../../shared/execution-host/execution-host'
@@ -197,8 +196,8 @@ export function sidebarHostDisplayLabel(host: SidebarHostOption, t: Translate = 
   return translateHostDisplayLabel(host, t)
 }
 
-export function shouldShowHostScopeControls(hosts: readonly SidebarHostOption[]): boolean {
-  return pickerExecutionHosts(hosts).some((host) => host.id !== LOCAL_EXECUTION_HOST_ID)
+export function shouldShowHostScopeControls(_hosts: readonly SidebarHostOption[]): boolean {
+  return false
 }
 
 export function buildSidebarHostScopeOptions(

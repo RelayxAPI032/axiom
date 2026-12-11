@@ -59,13 +59,13 @@ let nativeThemeUpdatedListener: (() => void) | null = null
 // Per-worktree tooltips distinguish concurrent dev instances.
 function baseTooltip(): string {
   if (!devIndicator) {
-    return 'Orca'
+    return 'Axiom'
   }
-  return devIndicator.label ? `Orca DEV (${devIndicator.label})` : 'Orca DEV'
+  return devIndicator.label ? `Axiom DEV (${devIndicator.label})` : 'Axiom DEV'
 }
 
 // Downscale the app image for Windows' 16px notification-area slot.
-const TRAY_ICON_SIZE = 16
+const TRAY_ICON_SIZE = { width: 16, height: 16 }
 
 function applyTrayImage(): void {
   if (!tray || tray.isDestroyed() || !baseTrayImage) {
@@ -95,7 +95,7 @@ function applyTrayImage(): void {
         tray.setToolTip(
           devIndicator
             ? `${baseTooltip()} - ${translateMain('tray.activityWaitingSuffix', 'activity waiting')}`
-            : translateMain('tray.activityWaiting', 'Orca - activity waiting')
+            : translateMain('tray.activityWaiting', 'Axiom - activity waiting')
         )
         return
       } catch (error) {
@@ -186,10 +186,7 @@ export function createSystemTray(opts: SystemTrayOptions): SystemTray | null {
       baseTrayImage = stampMacDevBadge(baseTrayImage)
     }
   } else {
-    baseTrayImage = createAppIconImage(opts.appIcon).resize({
-      width: TRAY_ICON_SIZE,
-      height: TRAY_ICON_SIZE
-    })
+    baseTrayImage = createAppIconImage(opts.appIcon).resize(TRAY_ICON_SIZE)
   }
 
   // The helper owns NSStatusItem so AppKit scene deadlocks cannot freeze main.
@@ -263,51 +260,47 @@ function setTrayMenu(opts: SystemTrayOptions): void {
 }
 
 function buildTrayMenu(opts: SystemTrayOptions): TrayMenuItem[] {
-  return [
-    ...(devIndicator
-      ? ([
-          // Label dev trays by worktree/branch to distinguish concurrent instances.
-          { label: baseTooltip(), enabled: false },
-          { type: 'separator' }
-        ] satisfies TrayMenuItem[])
-      : []),
+  // Label dev trays by worktree/branch to distinguish concurrent instances.
+  const items: TrayMenuItem[] = devIndicator
+    ? [{ label: baseTooltip(), enabled: false }, { type: 'separator' }]
+    : []
+  items.push(
     {
       id: 'open',
-      label: translateMain('tray.openOrca', 'Open Orca'),
+      label: translateMain('tray.openOrca', 'Open Axiom'),
       click: safeMenuAction(() => opts.onOpen())
     },
-    { type: 'separator' },
+    { type: 'separator' }
+  )
+  if (process.platform === 'darwin') {
     // Share app-menu translation keys so tray labels cannot drift.
-    ...(process.platform === 'darwin'
-      ? ([
-          {
-            id: 'settings',
-            label: translateMain('menu.settings', 'Settings'),
-            click: safeMenuAction(() => opts.onOpenSettings())
-          },
-          {
-            id: 'updates',
-            label: translateMain('menu.checkForUpdates', 'Check for Updates...'),
-            click: safeMenuAction(() => opts.onCheckForUpdates())
-          },
-          { type: 'separator' }
-        ] satisfies TrayMenuItem[])
-      : []),
-    ...(opts.onQuitAndStopAllSessions
-      ? ([
-          {
-            id: 'quit-completely',
-            ...quitAndStopAllSessionsMenuText(),
-            click: safeMenuAction(opts.onQuitAndStopAllSessions)
-          }
-        ] satisfies TrayMenuItem[])
-      : []),
-    {
-      id: 'quit',
-      label: translateMain('tray.quit', 'Quit'),
-      click: safeMenuAction(() => opts.onQuit())
-    }
-  ]
+    items.push(
+      {
+        id: 'settings',
+        label: translateMain('menu.settings', 'Settings'),
+        click: safeMenuAction(() => opts.onOpenSettings())
+      },
+      {
+        id: 'updates',
+        label: translateMain('menu.checkForUpdates', 'Check for Updates...'),
+        click: safeMenuAction(() => opts.onCheckForUpdates())
+      },
+      { type: 'separator' }
+    )
+  }
+  if (opts.onQuitAndStopAllSessions) {
+    items.push({
+      id: 'quit-completely',
+      ...quitAndStopAllSessionsMenuText(),
+      click: safeMenuAction(opts.onQuitAndStopAllSessions)
+    })
+  }
+  items.push({
+    id: 'quit',
+    label: translateMain('tray.quit', 'Quit'),
+    click: safeMenuAction(() => opts.onQuit())
+  })
+  return items
 }
 
 /** Refreshes translated labels without recreating the tray or its actions. */
