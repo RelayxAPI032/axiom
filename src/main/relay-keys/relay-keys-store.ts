@@ -169,13 +169,7 @@ async function readEnvelope(path: string, harden = false): Promise<string | null
   }
 }
 
-async function readState(path: string): Promise<RelayKeysStoredState> {
-  const envelope =
-    (await readEnvelope(path, true)) ??
-    (await readEnvelope(join(homedir(), '.kvax-agent', 'kvax-relay-keys.enc')))
-  if (envelope === null) {
-    return createDefaultState()
-  }
+function decodeEnvelope(envelope: string): RelayKeysStoredState {
   const store = getSecretStore()
   if (!store.isEncryptionAvailable()) {
     throw new Error('Relay key storage encryption is unavailable')
@@ -189,6 +183,23 @@ async function readState(path: string): Promise<RelayKeysStoredState> {
     return relayKeysStateSchema.parse(state)
   } catch {
     throw new Error('Relay key file could not be decrypted or decoded')
+  }
+}
+
+async function readState(path: string): Promise<RelayKeysStoredState> {
+  const primaryEnvelope = await readEnvelope(path, true)
+  if (primaryEnvelope !== null) {
+    return decodeEnvelope(primaryEnvelope)
+  }
+  // Legacy ~/.kvax-agent envelopes are bound to the old userData safeStorage key; ignore if undecryptable.
+  const legacyEnvelope = await readEnvelope(join(homedir(), '.kvax-agent', 'kvax-relay-keys.enc'))
+  if (legacyEnvelope === null) {
+    return createDefaultState()
+  }
+  try {
+    return decodeEnvelope(legacyEnvelope)
+  } catch {
+    return createDefaultState()
   }
 }
 

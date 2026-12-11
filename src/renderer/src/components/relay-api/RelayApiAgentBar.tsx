@@ -19,7 +19,7 @@ export function RelayApiAgentBar({
     <div
       role="group"
       aria-label={t('relayApi.tabs.label', 'Agent configuration')}
-      className="scrollbar-sleek flex shrink-0 gap-1.5 overflow-x-auto border-b border-border bg-background/95 px-4 py-2.5 sm:px-6"
+      className="flex shrink-0 flex-wrap gap-1.5 border-b border-border bg-background/95 px-4 py-2.5 sm:px-6"
     >
       {RELAY_API_TABS.map((tab) => {
         const active = selected === tab.id
