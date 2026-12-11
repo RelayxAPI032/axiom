@@ -34112,5 +34112,68 @@
       "alwaysAllow": "Always allow {{host}}",
       "cancel": "Cancel"
     }
+  },
+  "kvaxSetup": {
+    "actions": {
+      "openWizard": "Setup wizard",
+      "later": "Set up later",
+      "back": "Back",
+      "continue": "Continue",
+      "finish": "Finish setup"
+    },
+    "steps": {
+      "progress": "{{current}} of {{total}}",
+      "agents": {
+        "welcome": "Welcome to KVAX Agent",
+        "title": "Detect & install CLI agents",
+        "description": "Check which coding agents are installed on this machine, install any you need, and pick your default."
+      },
+      "relay": {
+        "title": "Configure your ai.kvax.top API key",
+        "description": "Enter your relay API key once to power all supported agents automatically."
+      }
+    },
+    "agents": {
+      "detecting": "Detecting installed CLI agents…",
+      "noneDetected": "No CLI agents detected yet. Install at least one agent below, then click Re-detect.",
+      "detected_one": "Detected {{count}} installed CLI agent.",
+      "detected_other": "Detected {{count}} installed CLI agents.",
+      "redetect": "Re-detect",
+      "checking": "Checking…",
+      "installed": "Installed",
+      "notInstalled": "Not installed",
+      "default": "Default",
+      "setDefault": "Set default",
+      "setAgentDefault": "Set default for {{agent}}",
+      "copy": "Copy",
+      "copied": "Copied",
+      "commandCopied": "Install command copied",
+      "copyFailed": "Could not copy the install command.",
+      "guideInstruction": "Follow the official guide to install {{agent}}.",
+      "installGuide": "Install guide",
+      "openInstallGuide": "Open install guide",
+      "workspaceMode": "Default workspace mode",
+      "workspaceModeDetail": "Choose Chat UI or Terminal when starting agents.",
+      "chat": "Chat UI",
+      "terminal": "Terminal"
+    },
+    "relay": {
+      "routing": "Claude, Codex, Antigravity, Gemini, Grok, and OpenCode route through this relay using their official protocol paths.",
+      "configured": "API key configured",
+      "noActiveGlobal": "No active global key",
+      "configure": "Configure your Global API Key",
+      "replace": "Add or replace Global API Key",
+      "label": "Key label",
+      "defaultLabel": "Default",
+      "saveAndTest": "Save & Test Connection",
+      "save": "Save Key",
+      "perChannel": "Configure per-channel keys",
+      "saving": "Saving the API key…",
+      "testing": "Testing the connection…"
+    },
+    "errors": {
+      "preferences": "Could not save your agent preferences. Try again.",
+      "close": "Could not close setup. Try again."
+    }
   }
 }

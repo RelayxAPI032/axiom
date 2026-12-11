@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
-import { Circle, Loader2, Lock } from 'lucide-react'
+import { Circle, Compass, Loader2, Lock } from 'lucide-react'
 import { toast } from 'sonner'
+import { showOnboardingFromRenderer } from '@/components/onboarding/show-onboarding-event'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useMountedRef } from '@/hooks/useMountedRef'
@@ -57,6 +58,18 @@ function RelayEndpointGroup({
         'relayKeys.endpoint.description',
         'The relay host is fixed. Each channel uses its official protocol path.'
       )}
+      action={
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => void showOnboardingFromRenderer()}
+        >
+          <Compass className="size-3.5" aria-hidden="true" />
+          {t('kvaxSetup.actions.openWizard', 'Setup wizard')}
+        </Button>
+      }
+      wrapAction
     >
       <SettingsRow
         label={

@@ -1,6 +1,8 @@
 import { mkdirSync } from 'node:fs'
 import { win32 } from 'node:path'
 
+export const KVAX_USER_DATA_DIR_NAME = 'kvax-agent'
+
 export type WindowsAppDataPathHost = {
   getPath(name: 'appData'): string
   setPath(name: 'appData' | 'userData', value: string): void
@@ -18,7 +20,7 @@ export function deriveWindowsAppDataPath(env: NodeJS.ProcessEnv): string {
     return win32.join(userProfile, 'AppData', 'Roaming')
   }
   throw new Error(
-    'Orca could not find the Windows roaming AppData folder: Windows did not report it, and neither APPDATA nor USERPROFILE is set.'
+    'KVAX Agent could not find the Windows roaming AppData folder: Windows did not report it, and neither APPDATA nor USERPROFILE is set.'
   )
 }
 
@@ -49,6 +51,8 @@ export function ensureWindowsAppDataPath(
   if (host.commandLine.hasSwitch('user-data-dir')) {
     return
   }
-  // Use Electron's own value while bypassing its unsafe provider.
-  host.setPath('userData', win32.join(appData, host.getName()))
+  const appName = host.getName().trim()
+  const userDataDirName =
+    appName === '' || appName.toLowerCase() === 'orca' ? KVAX_USER_DATA_DIR_NAME : appName
+  host.setPath('userData', win32.join(appData, userDataDirName))
 }

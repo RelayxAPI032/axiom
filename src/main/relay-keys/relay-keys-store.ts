@@ -58,7 +58,7 @@ function createDefaultState(): RelayKeysStoredState {
 }
 
 function getRelayKeysPath(): string {
-  return join(homedir(), '.orca', 'kvax-relay-keys.enc')
+  return join(homedir(), '.kvax-agent', 'kvax-relay-keys.enc')
 }
 
 async function readState(path: string): Promise<RelayKeysStoredState> {

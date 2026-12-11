@@ -18,6 +18,9 @@ const {
 } = require('./scripts/desktop-distribution/macos/macos-executable-uuid.cjs')
 const electronBuilderNativeRebuild = require('./scripts/desktop-distribution/runtime-verification/electron-builder-native-rebuild.cjs')
 const {
+  patchMsiInstallDirUi
+} = require('./scripts/desktop-distribution/windows/patch-msi-install-dir-ui.cjs')
+const {
   assertPackagedDaemonEntryExists,
   verifyPackagedDaemonEntryBoots,
   verifyPackagedMacTerminalHostBoots
@@ -343,7 +346,7 @@ const ORCA_MAC_TEAM_ID = '6CX3WHS9HZ'
 module.exports = {
   appId,
   productName,
-  protocols: [{ name: 'Orca', schemes: ['orca'] }],
+  protocols: [{ name: 'KVAX Agent', schemes: ['kvax-agent'] }],
   releaseInfo: createUpdateManifestReleaseInfo(),
   toolsets: { appimage: '1.0.3' },
   // Temporary while on SignPath quota: omit the INTEGRITY/ELECTRONASAR resource from Orca.exe
@@ -906,6 +909,9 @@ module.exports = {
       },
       featureWallResources
     ]
+  },
+  msiProjectCreated: async (projectPath) => {
+    patchMsiInstallDirUi(projectPath)
   },
   msi: {
     artifactName: getWindowsMsiArtifactName(),

@@ -1,5 +1,14 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
-import { AlertTriangle, ExternalLink, FolderPlus, GitBranchPlus, KeyRound, Star, X } from 'lucide-react'
+import {
+  AlertTriangle,
+  Compass,
+  ExternalLink,
+  FolderPlus,
+  GitBranchPlus,
+  KeyRound,
+  Star,
+  X
+} from 'lucide-react'
 import { cn } from '../../../lib/class-names'
 import { useAppStore } from '../../../store/index'
 import { isGitRepoKind } from '../../../../../shared/repository/repo-kind'
@@ -17,6 +26,7 @@ import { useLandingPreflightRuntime } from './landing-preflight-runtime'
 import { useLandingOrcaStarState, type LandingStarState } from './landing-github-star-state'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
 import { openRelayKeysSettings } from '@/components/settings/relay-keys/relay-keys-navigation'
+import { showOnboardingFromRenderer } from '../show-onboarding-event'
 import {
   LANDING_ACTION_BUTTON_CLASS,
   LandingBrand,
@@ -295,6 +305,15 @@ export default function Landing(): React.JSX.Element {
             <button className={LANDING_ACTION_BUTTON_CLASS} onClick={openRelayKeysSettings}>
               <KeyRound className="size-3.5" />
               {t('relayKeys.nav.title', 'Relay API Keys')}
+            </button>
+
+            <button
+              type="button"
+              className={LANDING_ACTION_BUTTON_CLASS}
+              onClick={() => void showOnboardingFromRenderer()}
+            >
+              <Compass className="size-3.5" aria-hidden="true" />
+              {t('kvaxSetup.actions.openWizard', 'Setup wizard')}
             </button>
           </div>
 

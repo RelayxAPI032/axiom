@@ -5,7 +5,7 @@ import { RELAY_CHANNEL_ENDPOINTS, buildRelayEnvForAgent } from '../../shared/rel
 import { inCredentialFileOrder, stageCredentialFile } from '../credentials/credential-file-io'
 
 function managedDir(name: string): string {
-  return join(homedir(), '.orca', 'relay-managed', name)
+  return join(homedir(), '.kvax-agent', 'relay-managed', name)
 }
 
 async function readManagedFile(path: string): Promise<string | null> {

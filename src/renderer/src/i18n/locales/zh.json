@@ -31891,5 +31891,68 @@
     "plugins": {
       "unavailableOnPage": "在此页面不可用"
     }
+  },
+  "kvaxSetup": {
+    "actions": {
+      "openWizard": "设置向导",
+      "later": "稍后设置",
+      "back": "返回",
+      "continue": "继续",
+      "finish": "完成设置"
+    },
+    "steps": {
+      "progress": "第 {{current}} 步，共 {{total}} 步",
+      "agents": {
+        "welcome": "欢迎使用 KVAX Agent",
+        "title": "检测并安装命令行代理",
+        "description": "查看这台电脑上已安装的编程代理，按需安装，并选择默认代理。"
+      },
+      "relay": {
+        "title": "配置 ai.kvax.top API 密钥",
+        "description": "配置一次中转 API 密钥，即可供所有受支持的代理使用。"
+      }
+    },
+    "agents": {
+      "detecting": "正在检测已安装的命令行代理…",
+      "noneDetected": "尚未检测到命令行代理。请先安装下方至少一个代理，再点击「重新检测」。",
+      "detected_one": "检测到 {{count}} 个已安装的命令行代理。",
+      "detected_other": "检测到 {{count}} 个已安装的命令行代理。",
+      "redetect": "重新检测",
+      "checking": "正在检测…",
+      "installed": "已安装",
+      "notInstalled": "未安装",
+      "default": "默认",
+      "setDefault": "设为默认",
+      "setAgentDefault": "将 {{agent}} 设为默认代理",
+      "copy": "复制",
+      "copied": "已复制",
+      "commandCopied": "已复制安装命令",
+      "copyFailed": "无法复制安装命令。",
+      "guideInstruction": "按官方指南安装 {{agent}}。",
+      "installGuide": "安装指南",
+      "openInstallGuide": "打开安装指南",
+      "workspaceMode": "默认工作区模式",
+      "workspaceModeDetail": "选择启动代理时使用聊天界面还是终端。",
+      "chat": "聊天界面",
+      "terminal": "终端"
+    },
+    "relay": {
+      "routing": "Claude、Codex、Antigravity、Gemini、Grok 和 OpenCode 通过此中转服务连接，并使用各自的官方协议路径。",
+      "configured": "已配置 API 密钥",
+      "noActiveGlobal": "没有启用的全局密钥",
+      "configure": "配置全局 API 密钥",
+      "replace": "添加或替换全局 API 密钥",
+      "label": "密钥标签",
+      "defaultLabel": "默认",
+      "saveAndTest": "保存并测试连接",
+      "save": "保存密钥",
+      "perChannel": "配置各通道的密钥",
+      "saving": "正在保存 API 密钥…",
+      "testing": "正在测试连接…"
+    },
+    "errors": {
+      "preferences": "无法保存代理偏好设置。请重试。",
+      "close": "无法关闭设置向导。请重试。"
+    }
   }
 }

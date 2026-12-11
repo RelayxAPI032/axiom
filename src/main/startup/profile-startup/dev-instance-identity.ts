@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import path from 'node:path'
+import type { App } from 'electron'
 import type { AppIdentity } from '../../../shared/app-lifecycle/identity/app-identity'
 
 const BASE_APP_NAME = 'KVAX Agent'
@@ -15,6 +16,20 @@ export type DevInstanceIdentity = AppIdentity & {
 /** Electron fixes the Keychain service before ready. Rename dev only; packaged forks must retain their CFBundleName-derived encryption keys. */
 export function shouldApplyPreReadyAppName(identity: Pick<AppIdentity, 'isDev'>): boolean {
   return identity.isDev
+}
+
+export function applyReadyAppIdentity(
+  app: Pick<App, 'isPackaged' | 'setAppUserModelId' | 'setName' | 'getPath' | 'setPath'>,
+  identity: Pick<DevInstanceIdentity, 'appName' | 'appUserModelId'>,
+  canonicalUserDataPath: string
+): void {
+  if (process.platform === 'win32') {
+    app.setAppUserModelId(app.isPackaged ? identity.appUserModelId : process.execPath)
+  }
+  app.setName(identity.appName)
+  if (app.getPath('userData') !== canonicalUserDataPath) {
+    app.setPath('userData', canonicalUserDataPath)
+  }
 }
 
 function cleanEnvValue(value: string | undefined): string | null {
