@@ -10,7 +10,7 @@ on:
       platforms:
         description: 'Target platforms to build'
         type: choice
-        options: ['all', 'windows', 'macos']
+        options: ['all', 'windows', 'macos', 'macos-arm64']
         default: 'all'
       publish_release:
         description: 'Upload built packages to the GitHub Release'
@@ -82,14 +82,14 @@ jobs:
           gh release view -- "$TAG" >/dev/null
           gh release upload --clobber -- "$TAG" "dist/axiom-windows-setup.msi" "dist/axiom-windows-x64-portable.zip"
   build-macos:
-    if: github.repository == 'RelayxAPI032/axiom' && (github.event_name == 'push' || inputs.platforms == 'all' || inputs.platforms == 'macos')
+    if: github.repository == 'RelayxAPI032/axiom' && (github.event_name == 'push' || inputs.platforms == 'all' || inputs.platforms == 'macos' || inputs.platforms == 'macos-arm64')
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
         include:
-          - os: macos-15
+          - os: macos-15-intel
             arch: arm64
           - os: macos-15-intel
             arch: x64
@@ -101,11 +101,16 @@ jobs:
           node-version-file: package.json
           cache: pnpm
       - uses: dtolnay/rust-toolchain@stable
+      - name: Add Apple Silicon Rust target
+        if: matrix.arch == 'arm64'
+        run: rustup target add aarch64-apple-darwin
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        if: github.event_name == 'push' || inputs.platforms != 'macos-arm64' || matrix.arch == 'arm64'
+        run: pnpm install --frozen-lockfile --cpu=current,x64,arm64
         env:
           ORCA_SKIP_MOBILE_WEB_BUNDLE: '1'
       - name: Build slim macOS DMG
+        if: github.event_name == 'push' || inputs.platforms != 'macos-arm64' || matrix.arch == 'arm64'
         run: node config/scripts/desktop-distribution/macos/build-mac-relay-dmg.mjs --arch=${{ matrix.arch }}
         env:
           ORCA_SKIP_MOBILE_WEB_BUNDLE: '1'
@@ -114,6 +119,7 @@ jobs:
           NODE_OPTIONS: --max-old-space-size=4096
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
       - name: Upload Actions artifact
+        if: github.event_name == 'push' || inputs.platforms != 'macos-arm64' || matrix.arch == 'arm64'
         uses: actions/upload-artifact@v4
         with:
           name: axiom-macos-${{ matrix.arch }}
@@ -121,7 +127,7 @@ jobs:
           if-no-files-found: error
           compression-level: 0
       - name: Publish DMG to GitHub Releases
-        if: github.event_name == 'push' || inputs.publish_release != false
+        if: (github.event_name == 'push' || inputs.platforms != 'macos-arm64' || matrix.arch == 'arm64') && (github.event_name == 'push' || inputs.publish_release != false)
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag || (github.ref_type == 'tag' && github.ref_name) || '' }}

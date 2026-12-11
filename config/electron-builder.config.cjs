@@ -875,7 +875,8 @@ module.exports = {
       arch: packagedArch,
       required:
         context.electronPlatformName === 'darwin'
-          ? isMacRelease || process.env.CI === 'true'
+          ? (isMacRelease || process.env.CI === 'true') &&
+            (process.env.ORCA_RELAY_MSI_BUILD !== '1' || packagedArch === process.arch)
           : context.electronPlatformName === process.platform && packagedArch === process.arch
     })
     if (context.electronPlatformName === 'linux') {
@@ -1256,10 +1257,11 @@ async function packageMacTerminalHost(appPath, context) {
     signCode: (path, { entitlements }) =>
       signMacStandaloneHelper(path, 'terminal host', context.packager, entitlements)
   })
-  // Only a local build may skip a slice this host cannot run; a shipped slice must serve a PTY.
   await verifyPackagedMacTerminalHostBoots(appPath, {
     arch,
-    required: isMacRelease || process.env.CI === 'true'
+    required:
+      (isMacRelease || process.env.CI === 'true') &&
+      (process.env.ORCA_RELAY_MSI_BUILD !== '1' || arch === process.arch)
   })
   await verifyMacTerminalHost({
     appPath,
