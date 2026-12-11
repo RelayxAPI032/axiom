@@ -1,7 +1,11 @@
 import { app } from 'electron'
 import type { BrowserWindow } from 'electron'
 import type { ReleaseBuild, ReleaseChannel } from '../../../shared/updater/release-channel'
-import type { AutomaticUpdateMode } from '../../../shared/updater/automatic-update-mode'
+import {
+  APP_UPDATES_ENABLED,
+  type AutomaticUpdateMode
+} from '../../../shared/updater/automatic-update-mode'
+import { getTrustedUIRendererWindow } from '../../ipc/ui'
 import type { ReleaseBuildListOptions } from '../releases/updater-release-build-cache'
 import {
   managesUpdates,
@@ -59,6 +63,11 @@ export type UpdaterSetupOptions = {
 }
 
 export class UpdaterSetup extends UpdaterDownloadInstall {
+  reportUnavailableUpdateCheck(userInitiated: boolean): void {
+    this.getMainWindow = getTrustedUIRendererWindow
+    this.sendStatus({ state: 'not-available', userInitiated }, { force: true })
+  }
+
   checkForUpdates(): void {
     this.checkForUpdatesInBackground()
   }
@@ -159,6 +168,9 @@ export class UpdaterSetup extends UpdaterDownloadInstall {
   }
 
   setupAutoUpdater(mainWindow: BrowserWindow | null, opts?: UpdaterSetupOptions): void {
+    if (!APP_UPDATES_ENABLED) {
+      return
+    }
     // Keep direct-window callers compatible; desktop composition supplies the lifecycle getter.
     this.getMainWindow = opts?.getMainWindow ?? (mainWindow ? () => mainWindow : this.getMainWindow)
     this.onBeforeQuitCleanup = opts?.onBeforeQuit ?? null

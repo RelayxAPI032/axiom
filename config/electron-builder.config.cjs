@@ -107,7 +107,8 @@ const { assertNotDarkBuild } = require('./dark-build-switches.cjs')
 const {
   applyWindowsInstallerArchiveFilter,
   getWindowsInstallerArtifactName,
-  getWindowsUpdateChannelPublishOptions
+  getWindowsMsiArtifactName,
+  isWindowsArm64Build
 } = require('./windows-package-architecture.cjs')
 
 applyWindowsInstallerArchiveFilter()
@@ -171,13 +172,18 @@ const rootPackageVersion = JSON.parse(
   readFileSync(join(__dirname, '..', 'package.json'), 'utf8')
 ).version
 const isWindowsBuild = isWindowsElectronBuilderTarget()
+const skipMobileWebBundle = process.env.ORCA_SKIP_MOBILE_WEB_BUNDLE === '1'
+const useSignPathUninstallerHook =
+  process.env.ORCA_RELAY_MSI_BUILD !== '1' &&
+  Boolean(
+    process.env.ORCA_WIN_UNINSTALLER_EXPORT_PATH || process.env.ORCA_WIN_UNINSTALLER_SIGNED_PATH
+  )
 const extraMetadata = buildElectronBuilderExtraMetadata({
   versionOverride: devChannelBuildVersion ?? localBuildVersion,
   packageVersion: rootPackageVersion
 })
-// Separate dev-channel repos: 24 hourly tags/day would evict stable/RC from the ten-entry release feed; isolate adhoc from hourly subscribers too.
-const devChannelRepo = isHourlyChannel ? 'orca-hourly' : isAdhocChannel ? 'orca-adhoc' : null
-const appId = 'com.stablyai.orca'
+const appId = 'com.kvax.agent'
+const productName = 'KVAX Agent'
 const featureWallResources = {
   from: 'resources/onboarding/feature-wall',
   to: 'onboarding/feature-wall'
@@ -336,7 +342,7 @@ const ORCA_MAC_TEAM_ID = '6CX3WHS9HZ'
 /** @type {import('electron-builder').Configuration} */
 module.exports = {
   appId,
-  productName: 'Orca',
+  productName,
   protocols: [{ name: 'Orca', schemes: ['orca'] }],
   releaseInfo: createUpdateManifestReleaseInfo(),
   toolsets: { appimage: '1.0.3' },
@@ -360,6 +366,7 @@ module.exports = {
     // Why: the pinned Node a local orcad build references (~120 MB) and its download cache.
     '!out/runtimes{,/**/*}',
     '!out/node-runtime-cache{,/**/*}',
+    ...(skipMobileWebBundle ? ['!out/mobile-web{,/**/*}'] : []),
     '!config{,/**/*}',
     // Cloud services deploy separately; their sources are not desktop runtime resources.
     '!cloud{,/**/*}',
@@ -491,7 +498,7 @@ module.exports = {
     'out/main/chunks/node-*.js',
     'out/main/chunks/!(*.js)',
     'out/renderer/**',
-    'out/mobile-web/**',
+    ...(skipMobileWebBundle ? [] : ['out/mobile-web/**']),
     'resources/**'
   ],
   artifactBuildCompleted: async ({ file, arch, target }) => {
@@ -512,12 +519,18 @@ module.exports = {
     ensureProviderExec = ensureBundledProviderExec
   ) => {
     // The template is the server every SSH host gets, so a dark test template must never ship.
-    assertNotDarkBuild([join(__dirname, '..', 'out', 'main'), mobileWebBundleDir, orcadTemplateDir])
+    assertNotDarkBuild([
+      join(__dirname, '..', 'out', 'main'),
+      orcadTemplateDir,
+      ...(skipMobileWebBundle ? [] : [mobileWebBundleDir])
+    ])
     assertPackagedNativeVariantsInstalled(context.electronPlatformName, context.arch)
     assertBundledRipgrepInstalled()
     assertProcessHostOutputBuilt()
     assertOrcadTemplateBuilt()
-    assertMobileWebBundleBuilt(mobileWebBundleDir)
+    if (!skipMobileWebBundle) {
+      assertMobileWebBundleBuilt(mobileWebBundleDir)
+    }
     if (context.electronPlatformName === 'linux') {
       ensureWaylandClipboard(context.arch)
     }
@@ -855,14 +868,11 @@ module.exports = {
     })
   },
   win: {
-    executableName: 'Orca',
-    // SignPath signs Windows installers after packaging, so set release publisherName explicitly.
-    // Unsigned dev channels omit it or updater signature checks reject dev updates and return to stable.
-    // Sign hook signs nothing: it relays transient NSIS uninstaller files to CI SignPath; unset relay env leaves local/dev builds inert.
-    signtoolOptions: {
-      sign: signWindowsUninstallerViaSignPath,
-      ...(isWinDevChannel ? {} : { publisherName: 'SignPath Foundation' })
-    },
+    executableName: productName,
+    target: [{ target: 'msi', arch: [isWindowsArm64Build() ? 'arm64' : 'x64'] }],
+    ...(useSignPathUninstallerHook
+      ? { signtoolOptions: { sign: signWindowsUninstallerViaSignPath } }
+      : {}),
     ...(isWinDevChannel ? { verifyUpdateCodeSignature: false } : {}),
     extraResources: [
       ...commonExtraResources,
@@ -896,6 +906,14 @@ module.exports = {
       },
       featureWallResources
     ]
+  },
+  msi: {
+    artifactName: getWindowsMsiArtifactName(),
+    oneClick: false,
+    perMachine: false,
+    createDesktopShortcut: true,
+    createStartMenuShortcut: true,
+    shortcutName: '${productName}'
   },
   nsis: {
     artifactName: getWindowsInstallerArtifactName(),
@@ -1113,14 +1131,7 @@ module.exports = {
   // Dual-arch builds need target node-pty rebuilds or Intel Macs get arm64 binaries and posix_spawnp failure.
   // beforeBuild performs targeted rebuild then returns false to skip optional cpu-features.
   npmRebuild: true,
-  publish: {
-    provider: 'github',
-    owner: 'stablyai',
-    repo: devChannelRepo ?? 'orca',
-    // Keep main-repo releases draft until release-cut verifies all assets; early --publish always would expose missing Windows installers.
-    releaseType: devChannelRepo ? 'prerelease' : 'draft',
-    ...getWindowsUpdateChannelPublishOptions()
-  }
+  publish: null
 }
 
 // Stamp the effective channel version where node-mode CLI code can read it.

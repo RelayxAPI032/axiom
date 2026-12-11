@@ -1,4 +1,5 @@
 import type { BrowserWindow } from 'electron'
+import { APP_UPDATES_ENABLED } from '../../shared/updater/automatic-update-mode'
 import type {
   LinuxPackageInstallInstructions,
   UpdateCheckOptions,
@@ -47,6 +48,10 @@ export function checkForRemoteServerUpdate(
   runtimeId: string,
   options?: UpdateCheckOptions
 ): RemoteServerUpdaterSnapshot {
+  if (!APP_UPDATES_ENABLED) {
+    updater.reportUnavailableUpdateCheck(true)
+    return updater.getRemoteServerUpdaterSnapshot(runtimeId)
+  }
   return updater.checkForRemoteServerUpdate(runtimeId, options)
 }
 
@@ -62,10 +67,18 @@ export function installRemoteServerUpdate(
 }
 
 export function checkForUpdates(): void {
+  if (!APP_UPDATES_ENABLED) {
+    updater.reportUnavailableUpdateCheck(false)
+    return
+  }
   updater.checkForUpdates()
 }
 
 export function checkForUpdatesFromMenu(options?: UpdateCheckOptions): void {
+  if (!APP_UPDATES_ENABLED) {
+    updater.reportUnavailableUpdateCheck(true)
+    return
+  }
   updater.checkForUpdatesFromMenu(options)
 }
 
@@ -109,6 +122,9 @@ export async function listAvailableReleaseBuilds(
   channel: ReleaseChannel,
   options?: ReleaseBuildListOptions
 ): Promise<ReleaseBuild[]> {
+  if (!APP_UPDATES_ENABLED) {
+    return []
+  }
   return updater.listAvailableReleaseBuilds(channel, options)
 }
 

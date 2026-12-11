@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
-import { AlertTriangle, ExternalLink, FolderPlus, GitBranchPlus, Star, X } from 'lucide-react'
+import { AlertTriangle, ExternalLink, FolderPlus, GitBranchPlus, KeyRound, Star, X } from 'lucide-react'
 import { cn } from '../../../lib/class-names'
 import { useAppStore } from '../../../store/index'
 import { isGitRepoKind } from '../../../../../shared/repository/repo-kind'
@@ -25,6 +25,7 @@ import {
 
 // Do not deep-link to /stargazers: GitHub 404s that page for users without repo write access.
 const ORCA_GITHUB_URL = 'https://github.com/stablyai/orca'
+const SHOW_ORCA_GITHUB_SUPPORT = false
 
 type StarButtonProps = {
   hasRepos: boolean
@@ -138,6 +139,18 @@ function GitHubStarButton({
   )
 }
 
+function GitHubSupportFooter({ repos }: { repos: readonly Repo[] }): React.JSX.Element | null {
+  const [starState, setStarState] = useLandingOrcaStarState()
+  if (repos.length > 0 && !hasGitHubBackedProject(repos)) {
+    return null
+  }
+  return (
+    <div className="absolute bottom-6 left-0 right-0 flex justify-center">
+      <GitHubStarButton hasRepos={repos.length > 0} state={starState} setState={setStarState} />
+    </div>
+  )
+}
+
 function dismissedPreflightIssueIds(issues: PreflightIssue[], repos: readonly Repo[]): Set<string> {
   return new Set(
     issues
@@ -225,12 +238,9 @@ export default function Landing(): React.JSX.Element {
   const moveUpLabel = t('auto.components.Landing.moveUpWorkspace', 'Move up workspace')
   const moveDownLabel = t('auto.components.Landing.moveDownWorkspace', 'Move down workspace')
   const hasProjects = repos.length > 0
-  const hasGitHubProject = useMemo(() => hasGitHubBackedProject(repos), [repos])
-  const showGitHubSupportFooter = repos.length === 0 || hasGitHubProject
 
   // Probe the active execution host, including remote runtimes.
   const { preflightIssues } = useLandingPreflightRuntime()
-  const [starState, setStarState] = useLandingOrcaStarState()
 
   const createWorktreeShortcut = useShortcutKeyDetails('workspace.create')
   const previousWorktreeShortcut = useShortcutKeyDetails('worktree.navigateUp')
@@ -280,17 +290,24 @@ export default function Landing(): React.JSX.Element {
               <GitBranchPlus className="size-3.5" />
               {createActionLabel}
             </button>
+
+            <button
+              className={LANDING_ACTION_BUTTON_CLASS}
+              onClick={() => {
+                useAppStore.getState().openSettingsPage()
+                // TODO(w5): target relay-keys
+              }}
+            >
+              <KeyRound className="size-3.5" />
+              {t('settings.breadcrumb.settings', 'Settings')}
+            </button>
           </div>
 
           <LandingShortcutList shortcuts={shortcuts} />
         </div>
       </div>
 
-      {showGitHubSupportFooter && (
-        <div className="absolute bottom-6 left-0 right-0 flex justify-center">
-          <GitHubStarButton hasRepos={repos.length > 0} state={starState} setState={setStarState} />
-        </div>
-      )}
+      {SHOW_ORCA_GITHUB_SUPPORT && <GitHubSupportFooter repos={repos} />}
     </div>
   )
 }

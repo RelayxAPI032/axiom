@@ -49,10 +49,14 @@ import {
 } from '../../plugins/installation/plugin-team-install-policy'
 
 const PLUGIN_AUTO_UPDATE_STARTUP_DELAY_MS = 60_000
+const PLUGIN_SYSTEM_ENABLED = false
 // Why: the official catalog fetch must not compete with first paint; opening the marketplace seeds sooner.
 const PLUGIN_MARKETPLACE_SEED_STARTUP_DELAY_MS = 15_000
 
 export async function initializeMainProcessPlugins(core: DesktopCore, store: Store): Promise<void> {
+  if (!PLUGIN_SYSTEM_ENABLED) {
+    return
+  }
   const { keybindings, runtime } = core
   if (!keybindings || !runtime) {
     throw new Error('Keybindings and runtime must be initialized before plugins')

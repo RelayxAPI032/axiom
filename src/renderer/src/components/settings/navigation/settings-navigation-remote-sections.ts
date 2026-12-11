@@ -48,7 +48,7 @@ export function buildRemoteSettingsSections(
   t: Translate = translate
 ): SettingsNavSection[] {
   const showDesktopOnlySettings = !isWebClient
-  return [
+  const sections: SettingsNavSection[] = [
     ...(showDesktopOnlySettings
       ? [
           {
@@ -166,6 +166,8 @@ export function buildRemoteSettingsSections(
         ]
       : [])
   ]
+  const hiddenSectionIds = ['ssh', 'servers', 'plugins']
+  return sections.filter(({ id }) => !hiddenSectionIds.includes(id))
 }
 
 /** One page per project, last in Settings as projects are last in the sidebar. */

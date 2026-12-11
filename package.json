@@ -180,6 +180,7 @@
     "build:desktop": "pnpm run typecheck && pnpm run build:desktop:assets",
     "build:desktop:ci": "pnpm run typecheck:ci --bun-concurrency=2 --bun-threads=2 && pnpm run build:desktop:assets",
     "build:desktop:assets": "pnpm run build:wsl-guest && pnpm run build:cli && pnpm run build:electron-vite && pnpm run verify:built-skills-cli && pnpm run build:web-from-renderer && pnpm run build:mobile-web",
+    "build:desktop:relay": "pnpm run build:packages && pnpm run build:wsl-guest && pnpm run build:cli && pnpm run build:electron-vite && pnpm run build:web-from-renderer:manifest",
     "build": "pnpm run build:desktop && pnpm run build:native",
     "build:release": "pnpm run build:wsl-guest && pnpm run build:native && pnpm run verify:computer-native && pnpm run build:cli && pnpm run build:electron-vite && pnpm run verify:built-skills-cli && pnpm run build:web-from-renderer:manifest && pnpm run build:mobile-web",
     "build:release:javascript": "pnpm run build:cli && pnpm run build:electron-vite && pnpm run verify:built-skills-cli && pnpm run build:web-from-renderer:manifest && pnpm run build:mobile-web",
@@ -195,6 +196,7 @@
     "build:unpack": "pnpm run build && pnpm run ensure:electron-runtime && electron-builder --config config/electron-builder.config.cjs --dir",
     "build:win": "pnpm run build:desktop && pnpm run ensure:electron-runtime && electron-builder --config config/electron-builder.config.cjs --win",
     "build:win:arm64": "pnpm run build:desktop && pnpm run ensure:electron-runtime && node config/scripts/build-windows-arm64.mjs",
+    "build:win:relay:msi": "node config/scripts/desktop-distribution/windows/build-win-relay-msi.mjs",
     "build:icons": "bash resources/icon-source/generate.sh",
     "build:mac": "pnpm run build:desktop && pnpm run build:native && pnpm run ensure:electron-runtime && node config/scripts/desktop-distribution/macos/build-mac-local.mjs",
     "build:mac:release": "node config/scripts/desktop-distribution/macos/verify-macos-release-env.mjs && ORCA_MAC_RELEASE=1 pnpm run build:desktop && ORCA_MAC_RELEASE=1 pnpm run build:native && pnpm run ensure:electron-runtime && ORCA_MAC_RELEASE=1 electron-builder --config config/electron-builder.config.cjs --mac",
@@ -244,7 +246,6 @@
   },
   "dependencies": {
     "@anthropic-ai/claude-agent-sdk": "0.3.330",
-    "@larksuiteoapi/node-sdk": "^1.77.0",
     "@orca/process-host": "workspace:*",
     "@parcel/watcher": "^2.5.6",
     "i18next": "^26.7.2",

@@ -1,4 +1,5 @@
 import { Bot as BotIcon } from 'lucide-react'
+import { isBotsEnabled } from '../../../../../shared/bots-switch'
 import { translate } from '@/i18n/i18n'
 import type { SettingsNavSection } from '@/components/settings/navigation/settings-navigation-types'
 import { botAgentLabel } from '@/components/bots/bot-presentation'
@@ -16,8 +17,7 @@ import { getWorkspaceCleanupSettingsSearchParts } from '../workspace-cleanup/wor
 export function buildBotsPageSettingsSections({
   isWebClient
 }: SettingsNavigationBuildOptions): SettingsNavSection[] {
-  // Shown with bots off too: it holds the switch that turns them back on.
-  if (isWebClient) {
+  if (isWebClient || !isBotsEnabled(undefined)) {
     return []
   }
   return [
@@ -47,7 +47,7 @@ export function buildBotSettingsSections({
   botsEnabled,
   bots
 }: SettingsNavigationBuildOptions): SettingsNavSection[] {
-  if (isWebClient || !botsEnabled) {
+  if (isWebClient || !botsEnabled || !isBotsEnabled(undefined)) {
     return []
   }
   return bots.map((bot) => ({

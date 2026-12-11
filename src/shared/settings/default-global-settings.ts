@@ -185,7 +185,7 @@ export function buildDefaultSettings(args: {
     showTitlebarAppName: true,
     linuxTilingWindowMode: false,
     showTasksButton: true,
-    showAutomationsButton: true,
+    showAutomationsButton: false,
     artifactsEnabled: true,
     // New profiles only; stored profiles without the key load as false (normalizeLoadedGlobalSettings).
     artifactSharingEnabled: true,
@@ -243,7 +243,7 @@ export function buildDefaultSettings(args: {
     terminalHiddenOutputTailReplay: true,
     defaultTuiAgent: null,
     disabledTuiAgents: [...DEFAULT_DISABLED_TUI_AGENTS],
-    pluginSystemEnabled: true,
+    pluginSystemEnabled: false,
     pluginSystemDefaultedOn: true,
     disabledPlugins: [],
     pluginConsents: {},
@@ -296,8 +296,8 @@ export function buildDefaultSettings(args: {
     terminalMacOptionAsAltMigrated: false,
     terminalJISYenToBackslash: false,
     experimentalMobile: false,
-    mobileEmulatorEnabled: true,
-    botsEnabled: true,
+    mobileEmulatorEnabled: false,
+    botsEnabled: false,
     mobileEmulatorDefaultDeviceUdid: null,
     androidSdkPath: null,
     // Why: indefinite hold — the "Restore" banner is the explicit return action, no wall-clock guess. See docs/mobile-fit-hold.md.

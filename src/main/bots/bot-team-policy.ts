@@ -8,8 +8,8 @@ export function botsBlockedByTeam(): boolean {
   return isTeamFeatureBlocked(ORCA_CLOUD_TEAM_POLICY_FLAGS.bots)
 }
 
-export function areHostBotsEnabled(settings: Parameters<typeof isBotsEnabled>[0]): boolean {
-  return isBotsEnabled(settings) && !botsBlockedByTeam()
+export function areHostBotsEnabled(_settings: Parameters<typeof isBotsEnabled>[0]): boolean {
+  return false
 }
 
 export function assertTeamAllowsBots(): void {

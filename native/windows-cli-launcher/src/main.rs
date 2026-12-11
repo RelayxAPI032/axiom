@@ -40,24 +40,27 @@ fn main() {
 
     let Some(resources_directory) = launcher.parent().and_then(Path::parent) else {
         fail(&format!(
-            "Unable to locate Orca.exe next to \"{}\"",
+            "Unable to locate the application directory from \"{}\"",
             launcher.display()
         ))
     };
     let Some(app_directory) = resources_directory.parent() else {
         fail(&format!(
-            "Unable to locate Orca.exe next to \"{}\"",
+            "Unable to locate the application directory from \"{}\"",
             resources_directory.display()
         ))
     };
 
-    let electron_path = app_directory.join("Orca.exe");
-    if !electron_path.is_file() {
+    let Some(electron_path) = ["KVAX Agent.exe", "Orca.exe"]
+        .into_iter()
+        .map(|name| app_directory.join(name))
+        .find(|path| path.is_file())
+    else {
         fail(&format!(
-            "Unable to locate Orca.exe next to \"{}\"",
-            resources_directory.display()
+            "Unable to locate KVAX Agent.exe or Orca.exe in \"{}\"",
+            app_directory.display()
         ));
-    }
+    };
 
     let cli_path: PathBuf = resources_directory
         .join("app.asar.unpacked")

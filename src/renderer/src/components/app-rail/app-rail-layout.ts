@@ -25,16 +25,14 @@ export function selectAppRailWidth(state: AppRailSettingsState): number {
   return selectAppRailVisible(state) && !selectAppRailAutoHide(state) ? APP_RAIL_WIDTH : 0
 }
 
+export type AppRailDestinationId = 'tasks' | 'automations' | 'artifacts' | 'skills' | 'plugins' | 'mobile'
+
 /** Pages that live on the rail below Workspaces, in this order. With the rail on, each fills the page and hides the list. */
-export const APP_RAIL_DESTINATION_IDS = [
+export const APP_RAIL_DESTINATION_IDS: readonly AppRailDestinationId[] = [
   'tasks',
-  'automations',
   'artifacts',
-  'skills',
-  'plugins',
-  'mobile'
-] as const
-export type AppRailDestinationId = (typeof APP_RAIL_DESTINATION_IDS)[number]
+  'skills'
+]
 
 type AppRailPageState = AppRailSettingsState & Pick<UISlice, 'activeView'>
 

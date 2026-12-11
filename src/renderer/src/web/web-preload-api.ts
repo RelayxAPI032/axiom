@@ -1,5 +1,13 @@
 import type { PreloadApi } from '../../../preload/api-types'
 import type { StatsSummary } from '../../../shared/diagnostics/process-stats-types'
+import {
+  LOCKED_RELAY_HOST,
+  LOCKED_RELAY_ORIGIN,
+  RELAY_BRAND_NAME,
+  RELAY_CHANNEL_ENDPOINTS,
+  mapRelayProviderChannels,
+  type RelayChannelPublicState
+} from '../../../shared/relay-keys'
 import { createWebE2EApi } from './preload-api/app/web-e2e-api'
 import {
   createClaudeAccountsApi,
@@ -70,6 +78,47 @@ export function installWebPreloadApi(): void {
   window.api = withFallback(createWebPreloadApi(), []) as PreloadApi
 }
 
+function createWebRelayKeysApi(): PreloadApi['relayKeys'] {
+  const unavailable = () =>
+    Promise.reject(new Error('Relay keys are only available in the desktop app on the Orca host.'))
+  return {
+    getState: async () => ({
+      lockedOrigin: LOCKED_RELAY_ORIGIN,
+      lockedHost: LOCKED_RELAY_HOST,
+      brandName: RELAY_BRAND_NAME,
+      encryptionAvailable: false,
+      hasAnyKey: false,
+      globalActiveSlotId: null,
+      globalSlots: [],
+      channels: mapRelayProviderChannels<RelayChannelPublicState>((channel) => {
+        const { label, description, officialBaseUrl, officialPathSuffix, agentIds } =
+          RELAY_CHANNEL_ENDPOINTS[channel]
+        return {
+          channel,
+          label,
+          description,
+          mode: 'inherit-global',
+          activeSlotId: null,
+          effectiveSlotId: null,
+          effectiveSource: 'none',
+          effectiveMaskedKey: null,
+          hasEffectiveKey: false,
+          officialBaseUrl,
+          officialPathSuffix,
+          agentIds,
+          slots: []
+        }
+      })
+    }),
+    upsertSlot: unavailable,
+    deleteSlot: unavailable,
+    setActiveSlot: unavailable,
+    setChannelMode: unavailable,
+    testConnection: unavailable,
+    onChanged: () => () => {}
+  }
+}
+
 function createWebPreloadApi(): Omit<Partial<PreloadApi>, 'settings' | 'plugins' | 'speech'> & {
   settings: Partial<PreloadApi['settings']>
   plugins: Partial<PreloadApi['plugins']>
@@ -138,6 +187,7 @@ function createWebPreloadApi(): Omit<Partial<PreloadApi>, 'settings' | 'plugins'
     minimaxCredentials: createMiniMaxCredentialsApi(),
     zcodePlanCredentials: createZcodePlanCredentialsApi(),
     deepseekCredentials: createDeepSeekCredentialsApi(),
+    relayKeys: createWebRelayKeysApi(),
     grokAccounts: createGrokAccountsApi(),
     cursorAccounts: createCursorAccountsApi(),
     copilotAccounts: createCopilotAccountsApi(),

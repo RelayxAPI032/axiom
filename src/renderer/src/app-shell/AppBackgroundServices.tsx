@@ -12,15 +12,9 @@ import { ActiveWorkspaceSyncGate } from './ActiveWorkspaceSyncGate'
 import { StructuredAgentSessionAttentionBridge } from '../components/native-chat/session/attention/StructuredAgentSessionAttentionBridge'
 import { StructuredAgentSessionStatusBridge } from '../components/native-chat/session/status/StructuredAgentSessionStatusBridge'
 import { NativeChatVisualGuestThemePublisher } from '../components/native-chat/media/visuals/NativeChatVisualGuestThemePublisher'
-import { usePairedMobileDevices } from '../components/mobile/paired-mobile-devices'
-import { useBotSlackIcons } from '../components/bots/use-bot-slack-icons'
-import { isPairedWebClientWindow } from './chrome/desktop-window-chrome'
 
 const DashboardPopoutBridge = lazy(
   () => import('../components/dashboard/popout-bridge/DashboardPopoutBridge')
-)
-const AgentListVerdictPublisher = lazy(
-  () => import('../components/activity/paired-clients/agent-list-verdict-publisher')
 )
 
 /** Isolate high-churn subscriptions from App rendering; services outlive their consuming surfaces. */
@@ -29,13 +23,6 @@ export function AppBackgroundServices(): React.JSX.Element {
   const dashboardPopoutEnabled = useAppStore(
     (s) => s.settings?.experimentalAgentDashboardPopout === true
   )
-  // A browser client lists its phones too, but the server it is paired to publishes for them.
-  const canPublishAgentList =
-    !isPairedWebClientWindow() && Boolean(window.api.agentStatus?.publishListVerdicts)
-  // The list builds on every agent update, so only a desktop with a paired phone pays for it.
-  const { hasPairedDevice } = usePairedMobileDevices({ enabled: canPublishAgentList })
-  // A Slack-linked bot's colored or dressed mascot is drawn here, from the bots list once anything loads it.
-  useBotSlackIcons()
 
   return (
     <>
@@ -55,12 +42,6 @@ export function AppBackgroundServices(): React.JSX.Element {
         </Suspense>
       ) : null}
       <AgentHibernationGate />
-      {/* Paired phones list agents with the desktop Agents list's verdicts; web clients have no host to tell. */}
-      {canPublishAgentList && hasPairedDevice ? (
-        <Suspense fallback={null}>
-          <AgentListVerdictPublisher />
-        </Suspense>
-      ) : null}
       <StructuredAgentSessionStatusBridge />
       {/* Background chats have no mounted pane but still need completion attention. */}
       <StructuredAgentSessionAttentionBridge />
