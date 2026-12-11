@@ -25,6 +25,7 @@ const outZip = join(distDir, `axiom-windows-${arch}-portable.zip`)
 const temporaryZip = join(distDir, `.axiom-portable-${randomUUID()}.zip`)
 const stagingParent = mkdtempSync(join(tmpdir(), 'axiom-portable-'))
 const stagingDir = join(stagingParent, 'Axiom')
+const system32Dir = join(process.env.SystemRoot || 'C:\\Windows', 'System32')
 const options = { shell: false, stdio: 'inherit', windowsHide: true }
 
 try {
@@ -32,7 +33,11 @@ try {
   rmSync(outZip, { force: true })
 
   try {
-    execFileSync('tar.exe', ['-a', '-c', '-f', temporaryZip, '-C', stagingParent, 'Axiom'], options)
+    execFileSync(
+      join(system32Dir, 'tar.exe'),
+      ['-a', '-c', '-f', temporaryZip, '-C', stagingParent, 'Axiom'],
+      options
+    )
   } catch (error) {
     if (error.code !== 'ENOENT') {
       throw error
@@ -46,10 +51,14 @@ try {
       '}',
       'Compress-Archive -LiteralPath $env:AXIOM_ZIP_SOURCE -DestinationPath $env:AXIOM_ZIP_DESTINATION'
     ].join('\n')
-    execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', command], {
-      ...options,
-      env: { ...process.env, AXIOM_ZIP_SOURCE: stagingDir, AXIOM_ZIP_DESTINATION: temporaryZip }
-    })
+    execFileSync(
+      join(system32Dir, 'WindowsPowerShell', 'v1.0', 'powershell.exe'),
+      ['-NoProfile', '-NonInteractive', '-Command', command],
+      {
+        ...options,
+        env: { ...process.env, AXIOM_ZIP_SOURCE: stagingDir, AXIOM_ZIP_DESTINATION: temporaryZip }
+      }
+    )
   }
 
   const sizeMb = (statSync(temporaryZip).size / 1_000_000).toFixed(1)
