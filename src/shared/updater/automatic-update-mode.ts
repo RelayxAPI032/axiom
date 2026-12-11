@@ -1,5 +1,5 @@
 export const AUTOMATIC_UPDATE_MODES = ['off', 'notify', 'auto'] as const
-export const APP_UPDATES_ENABLED = false
+export const APP_UPDATES_ENABLED = true
 
 export type AutomaticUpdateMode = (typeof AUTOMATIC_UPDATE_MODES)[number]
 
@@ -22,7 +22,10 @@ export function normalizeAutomaticUpdateMode(
 ): AutomaticUpdateMode {
   const explicitMode = isAutomaticUpdateMode(mode) ? mode : null
   if (!explicitMode) {
-    return legacyAutomaticUpdates === true ? 'auto' : 'off'
+    if (legacyAutomaticUpdates === true) {
+      return 'auto'
+    }
+    return legacyAutomaticUpdates === false ? 'off' : 'notify'
   }
   if (
     typeof legacyAutomaticUpdates === 'boolean' &&

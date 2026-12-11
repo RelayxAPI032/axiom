@@ -21,14 +21,8 @@ import type { PreQuitCleanupFailureMode, UpdateInstallMode } from './updater-sta
 import type { UpdaterSetupOptions } from './updater-setup'
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
 import { hasWorkingUpdateAgents } from './update-agent-activity'
-import type {
-  getEmergencyUpdateFloor,
-  watchEmergencyUpdateFloor
-} from '../releases/updater-emergency-policy'
-import type { applyEmergencyUpdateFloor } from '../releases/updater-release-policy'
 
 const UPDATER_SETUP_FALLBACK_MS = 15_000
-// The cold electron-updater load must not compete with the first window's other deferred startup work.
 const UPDATER_SETUP_AFTER_PAINT_MS = 3_000
 
 // Manual checks may precede deferred setup; entry points must configure first.
@@ -46,15 +40,8 @@ type UpdaterSetupHooks = {
   hasWorkingAgents?: () => boolean
 }
 
-type UpdaterPolicyModule = {
-  applyEmergencyUpdateFloor: typeof applyEmergencyUpdateFloor
-  getEmergencyUpdateFloor: typeof getEmergencyUpdateFloor
-  watchEmergencyUpdateFloor: typeof watchEmergencyUpdateFloor
-}
-
 function buildUpdaterSetupOptions(
   nativeSettings: NativeSettingsProjection,
-  policy: UpdaterPolicyModule,
   options?: UpdaterSetupHooks
 ): UpdaterSetupOptions {
   return {
@@ -96,24 +83,9 @@ function buildUpdaterSetupOptions(
       const override = nativeSettings.getUI().releaseChannelOverride
       return isReleaseChannel(override) ? override : null
     },
-    getTeamUpdatePolicy: () =>
-      policy.applyEmergencyUpdateFloor(
-        getActiveTeamCapabilities()?.teamPolicy,
-        policy.getEmergencyUpdateFloor(),
-        app.getVersion()
-      ),
+    getTeamUpdatePolicy: () => getActiveTeamCapabilities()?.teamPolicy,
     onTeamUpdatePolicyChanged: (listener) => {
-      const syncEmergencyFloor = policy.watchEmergencyUpdateFloor(listener)
-      const syncPolicies = (): void => {
-        syncEmergencyFloor(getActiveTeamCapabilities() !== undefined)
-        listener()
-      }
-      const unsubscribe = onTeamCapabilitiesInvalidated(syncPolicies)
-      syncPolicies()
-      app.once('will-quit', () => {
-        unsubscribe()
-        syncEmergencyFloor(false)
-      })
+      app.once('will-quit', onTeamCapabilitiesInvalidated(listener))
     },
     teamRestart: {
       scope: () => {
@@ -144,34 +116,23 @@ async function setupAutoUpdaterWithAppProxy(
   nativeSettings: NativeSettingsProjection,
   options?: UpdaterSetupHooks
 ): Promise<void> {
-  const [
-    updaterService,
-    { applyProxyToElectronUpdaterSession },
-    { getEmergencyUpdateFloor, watchEmergencyUpdateFloor },
-    { applyEmergencyUpdateFloor }
-  ] = await Promise.all([
+  const [updaterService, { applyProxyToElectronUpdaterSession }] = await Promise.all([
     loadUpdaterService(),
-    import('./electron-updater-proxy-session'),
-    import('../releases/updater-emergency-policy'),
-    import('../releases/updater-release-policy')
+    import('./electron-updater-proxy-session')
   ])
   // Starts synchronously before setupAutoUpdater, so the session request guard holds the first update check until it settles.
   void applyProxyToElectronUpdaterSession(nativeSettings.getSettings())
   // A window closed meanwhile is dropped; the updater reaches later windows through getMainWindow.
   updaterService.setupAutoUpdater(
     mainWindow?.isDestroyed() ? null : mainWindow,
-    buildUpdaterSetupOptions(
-      nativeSettings,
-      { applyEmergencyUpdateFloor, getEmergencyUpdateFloor, watchEmergencyUpdateFloor },
-      {
-        ...options,
-        updateInstallMode:
-          options?.updateInstallMode ??
-          (options?.isServeMode !== undefined
-            ? updaterService.resolveUpdateInstallMode(options.isServeMode)
-            : undefined)
-      }
-    )
+    buildUpdaterSetupOptions(nativeSettings, {
+      ...options,
+      updateInstallMode:
+        options?.updateInstallMode ??
+        (options?.isServeMode !== undefined
+          ? updaterService.resolveUpdateInstallMode(options.isServeMode)
+          : undefined)
+    })
   )
 }
 

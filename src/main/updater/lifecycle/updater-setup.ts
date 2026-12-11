@@ -1,17 +1,10 @@
 import { app } from 'electron'
 import type { BrowserWindow } from 'electron'
-import type { ReleaseBuild, ReleaseChannel } from '../../../shared/updater/release-channel'
-import {
-  APP_UPDATES_ENABLED,
-  type AutomaticUpdateMode
-} from '../../../shared/updater/automatic-update-mode'
-import { getTrustedUIRendererWindow } from '../../ipc/ui'
-import type { ReleaseBuildListOptions } from '../releases/updater-release-build-cache'
+import { APP_UPDATES_ENABLED } from '../../../shared/updater/automatic-update-mode'
 import {
   managesUpdates,
   requiredMinimumVersion,
-  sameTeamUpdatePolicy,
-  type TeamUpdatePolicy
+  sameTeamUpdatePolicy
 } from '../releases/updater-release-policy'
 import type {
   LinuxPackageInstallInstructions,
@@ -30,44 +23,17 @@ import { registerAutoUpdaterHandlers } from '../updater-events'
 import { getServeUpdateHandoffFailure } from '../serve-update-handoff'
 import { recordUpdaterLifecycle } from '../updater-lifecycle-diagnostics'
 import { UpdaterDownloadInstall } from './updater-download-install'
-import type { TeamRestartOptions } from './updater-required-restart'
 import { sameTeamUpdateRestartScope } from './team-update-restart-record'
 import { configureMacShipItScheduling } from '../mac-install/macos-shipit-scheduling'
 import { handleElectronUpdaterProxyLogin } from './electron-updater-proxy-session'
 import { resolveWindowsUpdateInstallDirectory } from './windows-update-install-directory'
-import type {
-  PreQuitCleanupFailureMode,
-  UpdateInstallMode,
-  UpdateInstallTrigger
-} from './updater-state'
+import type { UpdateInstallMode, UpdateInstallTrigger } from './updater-state'
 import { getGenericUpdateFeedOptions } from '../updater-generic-feed-options'
+import type { UpdaterSetupOptions } from '../updater-service'
 
-export type UpdaterSetupOptions = {
-  getMainWindow?: () => BrowserWindow | null
-  getLastUpdateCheckAt?: () => number | null
-  onBeforeQuit?: () => void | Promise<void>
-  setLastUpdateCheckAt?: (timestamp: number) => void
-  getPendingUpdateNudgeId?: () => string | null
-  getDismissedUpdateNudgeId?: () => string | null
-  setPendingUpdateNudgeId?: (id: string | null) => void
-  setDismissedUpdateNudgeId?: (id: string | null) => void
-  getReleaseChannelOverride?: () => ReleaseChannel | null
-  getTeamUpdatePolicy?: () => TeamUpdatePolicy | undefined
-  onTeamUpdatePolicyChanged?: (listener: () => void) => void
-  teamRestart?: TeamRestartOptions
-  getUpdateDelayDays?: () => number
-  getAutomaticUpdateMode?: () => AutomaticUpdateMode
-  getAutomaticUpdates?: () => boolean
-  installMode?: UpdateInstallMode
-  onBeforeQuitFailure?: PreQuitCleanupFailureMode
-}
+export type { UpdaterSetupOptions } from '../updater-service'
 
 export class UpdaterSetup extends UpdaterDownloadInstall {
-  reportUnavailableUpdateCheck(userInitiated: boolean): void {
-    this.getMainWindow = getTrustedUIRendererWindow
-    this.sendStatus({ state: 'not-available', userInitiated }, { force: true })
-  }
-
   checkForUpdates(): void {
     this.checkForUpdatesInBackground()
   }
@@ -152,22 +118,11 @@ export class UpdaterSetup extends UpdaterDownloadInstall {
     return super.showLinuxPackage()
   }
 
-  async listAvailableReleaseBuilds(
-    channel: ReleaseChannel,
-    options?: ReleaseBuildListOptions
-  ): Promise<ReleaseBuild[]> {
-    return super.listAvailableReleaseBuilds(channel, options)
-  }
-
-  dismissNudge(): void {
-    super.dismissNudge()
-  }
-
-  dismissAvailableUpdate(): void {
-    super.dismissAvailableUpdate()
-  }
-
-  setupAutoUpdater(mainWindow: BrowserWindow | null, opts?: UpdaterSetupOptions): void {
+  setupAutoUpdater(
+    mainWindow: BrowserWindow | null,
+    opts?: UpdaterSetupOptions,
+    remoteOnly = false
+  ): void {
     if (!APP_UPDATES_ENABLED) {
       return
     }
@@ -239,7 +194,9 @@ export class UpdaterSetup extends UpdaterDownloadInstall {
     // Security: never re-add a verifyUpdateCodeSignature override — a no-op disables electron-updater's built-in Authenticode check and accepts any installer.
     if (this.activeUpdateSource === 'release') {
       autoUpdater.setFeedURL(
-        getGenericUpdateFeedOptions('https://github.com/stablyai/orca/releases/latest/download')
+        getGenericUpdateFeedOptions(
+          'https://github.com/RelayxAPI032/axiom/releases/latest/download'
+        )
       )
     }
     if (this.autoUpdaterInitialized) {
@@ -250,7 +207,8 @@ export class UpdaterSetup extends UpdaterDownloadInstall {
 
     let previousPolicy = this.getTeamUpdatePolicy?.()
     let previousScope = this.teamRestartOptions?.scope()
-    opts?.onTeamUpdatePolicyChanged?.(() => {
+    const subscribeToTeamPolicy = remoteOnly ? undefined : opts?.onTeamUpdatePolicyChanged
+    subscribeToTeamPolicy?.(() => {
       const next = this.getTeamUpdatePolicy?.()
       const nextScope = this.teamRestartOptions?.scope()
       const checkNeeded =
@@ -330,11 +288,13 @@ export class UpdaterSetup extends UpdaterDownloadInstall {
       }
     })
 
-    this.startAutomaticUpdateMonitors({
-      lastUpdateCheckAt: opts?.getLastUpdateCheckAt?.() ?? null,
-      forceImmediate: Boolean(
-        previousPolicy?.forceUpdates || requiredMinimumVersion(previousPolicy, app.getVersion())
-      )
-    })
+    if (!remoteOnly) {
+      this.startAutomaticUpdateMonitors({
+        lastUpdateCheckAt: opts?.getLastUpdateCheckAt?.() ?? null,
+        forceImmediate: Boolean(
+          previousPolicy?.forceUpdates || requiredMinimumVersion(previousPolicy, app.getVersion())
+        )
+      })
+    }
   }
 }

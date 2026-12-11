@@ -11,12 +11,10 @@ export const RELEASE_CHANNEL_LABELS: Readonly<Record<ReleaseChannel, string>> = 
   adhoc: 'Adhoc'
 }
 
-/** Keep dev tags out of the 10-entry main releases feed, where hourlies would evict stable/RC updates. */
-export const HOURLY_RELEASE_REPO = 'stablyai/orca-hourly'
-export const ADHOC_RELEASE_REPO = 'stablyai/orca-adhoc'
-export const MAIN_RELEASE_REPO = 'stablyai/orca'
+export const HOURLY_RELEASE_REPO = 'RelayxAPI032/axiom'
+export const ADHOC_RELEASE_REPO = 'RelayxAPI032/axiom'
+export const MAIN_RELEASE_REPO = 'RelayxAPI032/axiom'
 
-/** The dev channels, each published to its own repo rather than the main one. */
 const DEDICATED_REPO_CHANNELS = ['hourly', 'adhoc'] as const
 
 export type DedicatedRepoChannel = (typeof DEDICATED_REPO_CHANNELS)[number]
@@ -32,8 +30,7 @@ export function isReleaseChannel(value: unknown): value is ReleaseChannel {
   return typeof value === 'string' && RELEASE_CHANNELS.includes(value as ReleaseChannel)
 }
 
-/** True for channels published outside the main repo. The updater reports these
- *  as a distinct source so a pinned dev build is never mistaken for a release. */
+/** Dev channels retain a distinct source so pinned builds can be identified. */
 export function hasDedicatedReleaseRepo(channel: ReleaseChannel): channel is DedicatedRepoChannel {
   return (DEDICATED_REPO_CHANNELS as readonly ReleaseChannel[]).includes(channel)
 }
@@ -158,7 +155,7 @@ export function getVersionChannel(version: string): ReleaseChannel | null {
   return normalized.includes('-') ? 'rc' : 'stable'
 }
 
-/** Dev tags need their publishing repo or links 404. Missing versions use the releases list; latest can fail during GitHub API degradation. */
+/** Missing versions link to the releases list. */
 export function getReleaseNotesUrlForVersion(version: string | null): string {
   const channel = version ? getVersionChannel(version) : null
   const repo = channel ? getReleaseRepoForChannel(channel) : MAIN_RELEASE_REPO
@@ -205,12 +202,11 @@ export function hasInstallableArtifactForPlatform(
 /** Match electron-builder’s runnable installer names for manual bootstrap when in-app switching cannot work. */
 const PLATFORM_INSTALLER_PATTERNS: Partial<Record<NodeJS.Platform, RegExp>> = {
   darwin: /\.dmg$/i,
-  win32: /windows-setup\.exe$/i,
+  win32: /windows-setup\.(msi|exe)$/i,
   linux: /\.AppImage$/i
 }
 
-/** Kept off the x64 `windows-setup.exe` suffix so shipped x64 pickers never match it. */
-const WINDOWS_ARM64_INSTALLER_PATTERN = /windows-setup-arm64\.exe$/i
+const WINDOWS_ARM64_INSTALLER_PATTERN = /windows-setup-arm64\.(msi|exe)$/i
 const LINUX_ARM64_INSTALLER_PATTERN = /linux-arm64\.AppImage$/i
 const LINUX_X64_INSTALLER_PATTERN = /linux\.AppImage$/i
 

@@ -6,13 +6,47 @@ import {
 } from '../../../shared/updater/release-channel'
 import type { RemoteServerUpdateInstallMode } from '../../../shared/remote-runtime/host-catalog/remote-server-update'
 import { readManifestDaemonProtocolVersion } from '../../../shared/updater/daemon-protocol-downgrade'
+import { fetchWithElectronManualRedirects } from '../../host/electron-manual-redirect-fetch'
+import { cancelUnreadResponseBody } from '../../lib/unread-response-body'
 import { isWindowsArm64 } from '../../windows-arm64'
 import { raceWithAbort } from './updater-release-delay'
 
 const inFlightAssetHeads = new Map<string, Promise<ReleaseReadiness>>()
 
-const RELEASES_DOWNLOAD_BASE = 'https://github.com/stablyai/orca/releases/download'
+const RELEASES_DOWNLOAD_BASE = 'https://github.com/RelayxAPI032/axiom/releases/download'
 export const FETCH_TIMEOUT_MS = 5000
+const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308])
+
+export function isTrustedGitHubUrl(value: string): boolean {
+  if (!URL.canParse(value)) {
+    return false
+  }
+  const { protocol, hostname, port, username, password } = new URL(value)
+  return (
+    protocol === 'https:' &&
+    !port &&
+    !username &&
+    !password &&
+    (hostname === 'github.com' || hostname.endsWith('.githubusercontent.com'))
+  )
+}
+
+export async function fetchGitHubDownload(url: string, signal: AbortSignal): Promise<Response> {
+  for (let redirects = 0; redirects <= 5; redirects++) {
+    if (!isTrustedGitHubUrl(url)) {
+      throw new Error('Untrusted GitHub download URL.')
+    }
+    // Electron net.fetch rejects manual redirects, so use the shared net.request adapter.
+    const response = await fetchWithElectronManualRedirects(url, { signal })
+    if (!REDIRECT_STATUSES.has(response.status)) {
+      return response
+    }
+    const location = response.headers.get('location')
+    await cancelUnreadResponseBody(response)
+    url = location ? new URL(location, url).href : ''
+  }
+  throw new Error('GitHub download exceeded the redirect limit.')
+}
 
 export function getReleaseDownloadUrl(tag: string): string {
   return `${RELEASES_DOWNLOAD_BASE}/${encodeURIComponent(tag)}`
@@ -78,7 +112,7 @@ export function requestReleaseHead(
   redirect: 'manual' | 'follow' = 'manual',
   signal?: AbortSignal
 ): Promise<ReleaseHeadResponse | null> {
-  if (signal?.aborted) {
+  if (signal?.aborted || !isTrustedGitHubUrl(assetUrl)) {
     return Promise.resolve(null)
   }
   return new Promise((resolve) => {
@@ -127,35 +161,28 @@ export function requestReleaseHead(
 async function getReleaseAssetReadiness(
   tag: string,
   assetName: string,
-  forceManualRedirect = false,
   signal?: AbortSignal
 ): Promise<ReleaseReadiness> {
   if (signal?.aborted) {
     return 'unavailable'
   }
-  const key = `${tag}\0${assetName}\0${forceManualRedirect ? 1 : 0}`
+  const key = `${tag}\0${assetName}`
   const existing = inFlightAssetHeads.get(key)
   if (existing) {
     return (await raceWithAbort(existing, signal)) ?? 'unavailable'
   }
-  const isRelativeAsset = !/^https?:\/\//i.test(assetName)
-  const isGitHubReleaseAsset =
-    forceManualRedirect ||
-    (process.platform === 'win32' &&
-      (isRelativeAsset ||
-        /^https:\/\/github\.com\/stablyai\/orca\/releases\/download\//i.test(assetName)))
-  const assetUrl = isRelativeAsset
-    ? getReleaseAssetUrl(tag, assetName.split('/').findLast(Boolean) ?? assetName)
-    : assetName
+  const assetUrl = URL.canParse(assetName)
+    ? assetName
+    : getReleaseAssetUrl(tag, assetName.split('/').findLast(Boolean) ?? assetName)
   const load = (async (): Promise<ReleaseReadiness> => {
     // Why: net.fetch HEAD leaves its response without an error listener, so a proxy 407 would crash main.
-    const response = await requestReleaseHead(assetUrl, isGitHubReleaseAsset ? 'manual' : 'follow')
+    const response = await requestReleaseHead(assetUrl)
     if (!response) {
       return 'unavailable'
     }
     const ready =
       response.redirectUrl !== undefined
-        ? response.statusCode >= 300 && response.statusCode < 400
+        ? REDIRECT_STATUSES.has(response.statusCode) && isTrustedGitHubUrl(response.redirectUrl)
         : response.statusCode >= 200 && response.statusCode < 300
     return response.statusCode === 404 ? 'not-ready' : ready ? 'ready' : 'unavailable'
   })()
@@ -193,7 +220,7 @@ export async function probeRemoteServerTagReadiness(
     return { readiness: 'ready', daemonProtocolVersion: null }
   }
   const results = await Promise.all(
-    assetNames.map((assetName) => getReleaseAssetReadiness(tag, assetName, true, signal))
+    assetNames.map((assetName) => getReleaseAssetReadiness(tag, assetName, signal))
   )
   const readiness: ReleaseReadiness = results.includes('ready')
     ? 'ready'
@@ -220,7 +247,10 @@ export async function getPlatformManifestStatus(
     const fetchSignal = signal
       ? AbortSignal.any([AbortSignal.timeout(FETCH_TIMEOUT_MS), signal])
       : AbortSignal.timeout(FETCH_TIMEOUT_MS)
-    const res = await net.fetch(manifestUrl, { signal: fetchSignal })
+    const res = await fetchGitHubDownload(manifestUrl, fetchSignal)
+    if (!res.ok) {
+      await cancelUnreadResponseBody(res)
+    }
     if (res.status === 404) {
       return status('not-ready')
     }
@@ -240,7 +270,7 @@ export async function getPlatformManifestStatus(
       return status('not-ready')
     }
     const assetResults = await Promise.all(
-      assetNames.map((assetName) => getReleaseAssetReadiness(tag, assetName, false, signal))
+      assetNames.map((assetName) => getReleaseAssetReadiness(tag, assetName, signal))
     )
     const daemonProtocolVersion = readManifestDaemonProtocolVersion(manifest)
     return assetResults.includes('not-ready')

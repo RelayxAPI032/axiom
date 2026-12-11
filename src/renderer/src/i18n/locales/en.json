@@ -1939,7 +1939,7 @@
       },
       "about": {
         "title": "Orca Updates",
-        "version": "Orca {{version}}"
+        "version": "Axiom {{version}}"
       },
       "inlineBlameTitle": "Inline git blame",
       "diffFileEncoding": "File encoding",
@@ -5680,7 +5680,7 @@
         "f58b5c57a6": "New:",
         "ec8fe71cfc": "Update",
         "44324ef542": "Release notes",
-        "05ad78a6d1": "Orca v{{value0}} is ready.",
+        "05ad78a6d1": "Axiom v{{value0}} is ready.",
         "318d3b4bc7": "Dismiss update",
         "9abc59f814": "Update Available",
         "aad383aecc": "Release notes",
@@ -5708,7 +5708,7 @@
         "b1e390250d": "Could not complete the local build switch.",
         "d29740d175": "The selected build could not be used.",
         "37d45c9ec1": "Choose Another Build",
-        "7f1a4c9e02": "Your system package manager installed Orca, so update it from there — Orca cannot install this release itself.",
+        "7f1a4c9e02": "Your system package manager installed Axiom, so update it from there — Axiom cannot install this release itself.",
         "compatibilityModeFailed": "Could not enable compatibility mode. {{message}}",
         "moreSinceLastUpdate": "+{{count}} more since your last update",
         "downloadingPercent": "Downloading... {{percent}}%",
@@ -8918,7 +8918,7 @@
           "selectedProjects_other": "{{count}} projects"
         },
         "SidebarSettingsHelpMenu": {
-          "ad3d3ed7f1": "Restart Orca",
+          "ad3d3ed7f1": "Restart Axiom",
           "29c56f30ee": "Check for Updates",
           "eb9884e55b": "Discord",
           "5687ab246a": "GitHub",
@@ -8928,8 +8928,8 @@
           "4cf5b868d7": "Send Feedback",
           "a428c25998": "Settings",
           "2991a0106c": "Help",
-          "4e8f5710d3": "Couldn't restart Orca.",
-          "5161eef55d": "Restarting Orca…",
+          "4e8f5710d3": "Couldn't restart Axiom.",
+          "5161eef55d": "Restarting Axiom…",
           "f8a2c91d4e": "Milestones",
           "b7e4d2a19c": "Onboarding",
           "c4f8e1b72a": "X"
@@ -28191,7 +28191,7 @@
     "installOnQuit": {
       "title": "Update ready to install",
       "summary": "Quit Orca. Reopen after installation.",
-      "quit": "Quit Orca",
+      "quit": "Quit Axiom",
       "later": "Later"
     },
     "installBlock": {
@@ -28202,7 +28202,7 @@
       "instanceLabel": "Other Orca instance",
       "processId": "PID {{pid}}",
       "preparingTitle": "Preparing your update",
-      "preparingSummary": "Checking running Orca instances before restarting.",
+      "preparingSummary": "Checking running Axiom instances before restarting.",
       "later": "Later",
       "retainedDownload": "Orca stays open. No need to download again.",
       "retryInstallation": "Retry installation",
@@ -33786,7 +33786,7 @@
     "updateAction": "How to update macOS",
     "discussionAction": "Join the discussion",
     "checkAction": "Check compatibility",
-    "settingsStatus": "Orca {{version}} requires macOS {{macos}} or later. This is the latest version for this Mac."
+    "settingsStatus": "Axiom {{version}} requires macOS {{macos}} or later. This is the latest version for this Mac."
   },
   "remoteHostBrowserControl": {
     "title": "{{host}} is controlling a browser tab",

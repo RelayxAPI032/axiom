@@ -9,14 +9,13 @@ function isAnimatedGif(url: string | undefined): boolean {
   return typeof url === 'string' && url.toLowerCase().endsWith('.gif')
 }
 
-/** A package manager owns this install: the release is real but Orca can never apply it here. */
 function ExternallyManagedNote(): React.JSX.Element {
   const t = useTranslate()
   return (
     <p className="text-xs leading-relaxed text-muted-foreground">
       {t(
         'auto.components.UpdateCard.7f1a4c9e02',
-        'Your system package manager installed Orca, so update it from there — Orca cannot install this release itself.'
+        'Your system package manager installed Axiom, so update it from there — Axiom cannot install this release itself.'
       )}
     </p>
   )
@@ -75,25 +74,24 @@ export function UpdateAvailableRichContent({
           />
         </div>
       )}
-      <p className="text-sm text-muted-foreground">
-        {release.description}
+      <div>
+        <p className="text-sm text-muted-foreground whitespace-pre-line line-clamp-6">
+          {release.description}
+        </p>
         {releasesBehind !== null && releasesBehind > 1 && (
-          <>
-            {' '}
-            <button
-              type="button"
-              className="text-xs text-muted-foreground/70 underline hover:text-foreground inline"
-              onClick={(event) => openAppHttpLink(release.releaseNotesUrl, { event })}
-            >
-              {t(
-                'auto.components.UpdateCard.moreSinceLastUpdate',
-                '+{{count}} more since your last update',
-                { count: releasesBehind - 1 }
-              )}
-            </button>
-          </>
+          <button
+            type="button"
+            className="text-xs text-muted-foreground/70 underline hover:text-foreground"
+            onClick={(event) => openAppHttpLink(release.releaseNotesUrl, { event })}
+          >
+            {t(
+              'auto.components.UpdateCard.moreSinceLastUpdate',
+              '+{{count}} more since your last update',
+              { count: releasesBehind - 1 }
+            )}
+          </button>
         )}
-      </p>
+      </div>
       <button
         type="button"
         className="text-xs text-muted-foreground underline hover:text-foreground self-start"
@@ -138,7 +136,7 @@ export function UpdateAvailableSimpleContent({
         {t('auto.components.UpdateCard.9abc59f814', 'Update Available')}
       </h3>
       <p className="text-sm text-muted-foreground">
-        {t('auto.components.UpdateCard.05ad78a6d1', 'Orca v{{value0}} is ready.', {
+        {t('auto.components.UpdateCard.05ad78a6d1', 'Axiom v{{value0}} is ready.', {
           value0: version
         })}
       </p>

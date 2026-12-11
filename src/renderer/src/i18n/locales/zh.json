@@ -1222,7 +1222,7 @@
       },
       "about": {
         "title": "Orca 更新",
-        "version": "Orca {{version}}"
+        "version": "Axiom {{version}}"
       },
       "inlineBlameTitle": "行内 Git blame",
       "diffFileEncoding": "文件编码",
@@ -4278,7 +4278,7 @@
         "f58b5c57a6": "新的：",
         "ec8fe71cfc": "更新",
         "44324ef542": "发行说明",
-        "05ad78a6d1": "Orca v{{value0}} 已准备就绪",
+        "05ad78a6d1": "Axiom v{{value0}} 已就绪。",
         "318d3b4bc7": "关闭更新",
         "9abc59f814": "可用更新",
         "aad383aecc": "发行说明",
@@ -4306,7 +4306,7 @@
         "b1e390250d": "无法完成本地构建切换",
         "d29740d175": "无法使用所选的构建",
         "37d45c9ec1": "选择其他构建",
-        "7f1a4c9e02": "Orca 由系统包管理器安装，请通过该包管理器更新——Orca 无法自行安装此版本",
+        "7f1a4c9e02": "Axiom 由系统包管理器安装，请通过该包管理器更新——Axiom 无法自行安装此版本",
         "compatibilityModeFailed": "无法启用兼容模式。{{message}}",
         "moreSinceLastUpdate": "自上次更新以来另有 +{{count}} 个版本",
         "downloadingPercent": "下载中... {{percent}}%",
@@ -7309,7 +7309,7 @@
           "selectedProjects_other": "{{count}} 个项目"
         },
         "SidebarSettingsHelpMenu": {
-          "ad3d3ed7f1": "重启 Orca",
+          "ad3d3ed7f1": "重启 Axiom",
           "29c56f30ee": "检查更新",
           "eb9884e55b": "Discord",
           "5687ab246a": "GitHub",
@@ -7319,8 +7319,8 @@
           "4cf5b868d7": "发送反馈",
           "a428c25998": "设置",
           "2991a0106c": "帮助",
-          "4e8f5710d3": "无法重新启动 Orca",
-          "5161eef55d": "正在重启 Orca…",
+          "4e8f5710d3": "无法重启 Axiom。",
+          "5161eef55d": "正在重启 Axiom…",
           "f8a2c91d4e": "里程碑",
           "b7e4d2a19c": "入门引导",
           "c4f8e1b72a": "X"
@@ -26595,7 +26595,7 @@
     "installOnQuit": {
       "title": "更新已准备就绪，可安装",
       "summary": "退出 Orca，安装完成后重新打开",
-      "quit": "退出 Orca",
+      "quit": "退出 Axiom",
       "later": "稍后"
     },
     "installBlock": {
@@ -26606,7 +26606,7 @@
       "instanceLabel": "其他 Orca 实例",
       "processId": "PID {{pid}}",
       "preparingTitle": "正在准备你的更新",
-      "preparingSummary": "重启前检查正在运行的 Orca 实例",
+      "preparingSummary": "重启前正在检查运行中的 Axiom 实例。",
       "later": "稍后",
       "retainedDownload": "Orca 保持打开，无需重新下载",
       "retryInstallation": "重试安装",
@@ -28170,7 +28170,7 @@
     "updateAction": "如何更新 macOS",
     "discussionAction": "加入讨论",
     "checkAction": "检查兼容性",
-    "settingsStatus": "Orca {{version}} 需要 macOS {{macos}} 或更高版本。这是适用于此 Mac 的最新版本"
+    "settingsStatus": "Axiom {{version}} 需要 macOS {{macos}} 或更高版本。这是适用于此 Mac 的最新版本"
   },
   "gitGraph": {
     "copyHash": "复制提交哈希",
