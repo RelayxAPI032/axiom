@@ -916,7 +916,7 @@ module.exports = {
   msi: {
     artifactName: getWindowsMsiArtifactName(),
     oneClick: false,
-    perMachine: false,
+    perMachine: true,
     createDesktopShortcut: true,
     createStartMenuShortcut: true,
     shortcutName: '${productName}'
