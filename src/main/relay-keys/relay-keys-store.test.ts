@@ -5,10 +5,10 @@ describe('migrateRelayKeysState', () => {
   it('preserves dedicated profiles and converts active inheritance to independent profiles', () => {
     const createdAt = 1_000
     const updatedAt = 2_000
-    const slot = (id: string, channel: string, apiKey: string) => ({
+    const slot = (id: string, channel: string, apiKey: string, label = id) => ({
       id,
       channel,
-      label: id,
+      label,
       apiKey,
       createdAt,
       updatedAt
@@ -46,10 +46,38 @@ describe('migrateRelayKeysState', () => {
       slots: [
         slot('codex-active', 'codex', 'keep-codex-key'),
         slot('claude-inactive', 'claude', 'keep-claude-key'),
-        slot('migrated-claude-global-active', 'claude', 'inherited-key'),
-        slot('migrated-gemini-global-active', 'gemini', 'inherited-key'),
-        slot('migrated-grok-global-active', 'grok', 'inherited-key')
+        slot('migrated-claude-global-active', 'claude', 'inherited-key', 'global-active'),
+        slot('migrated-gemini-global-active', 'gemini', 'inherited-key', 'global-active'),
+        slot('migrated-grok-global-active', 'grok', 'inherited-key', 'global-active')
       ]
+    })
+  })
+
+  it('preserves v2 profiles saved before Codex configuration revisions existed', () => {
+    const previous = {
+      version: 2,
+      channels: {
+        claude: { activeSlotId: null },
+        codex: { activeSlotId: 'codex-active' },
+        antigravity: { activeSlotId: null },
+        gemini: { activeSlotId: null },
+        grok: { activeSlotId: null },
+        'openai-compat': { activeSlotId: null }
+      },
+      slots: [
+        {
+          id: 'codex-active',
+          channel: 'codex',
+          label: 'Dedicated Codex',
+          apiKey: 'synthetic-codex-key',
+          createdAt: 1_000,
+          updatedAt: 2_000
+        }
+      ]
+    }
+    expect(migrateRelayKeysState(previous)).toEqual({
+      ...previous,
+      codexConfigAppliedRevision: null
     })
   })
 })

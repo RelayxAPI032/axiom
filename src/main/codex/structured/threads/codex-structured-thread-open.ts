@@ -110,7 +110,7 @@ export async function openCodexThread(
   signal?: AbortSignal
 ): Promise<CodexOpenedThread> {
   const resumeThreadId = launch.resumeThreadId
-  const config = {
+  const config: Record<string, unknown> = {
     ...launch.threadConfig,
     ...shellEnvironmentSetConfig(launch.commandEnv),
     ...(launch.effort ? { model_reasoning_effort: launch.effort } : {})

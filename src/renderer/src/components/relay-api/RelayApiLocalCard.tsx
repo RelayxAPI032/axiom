@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { Download, Loader2, Monitor } from 'lucide-react'
 import { SettingsBadge } from '@/components/settings/form-controls/SettingsFormControls'
 import { Button } from '@/components/ui/button'
@@ -9,6 +9,14 @@ import type {
   LocalApiInspectionReport
 } from '../../../../shared/relay-keys'
 import { RELAY_TOKEN_FORMAT } from './relay-api-agents'
+
+function isCurrentScan(
+  mounted: RefObject<boolean>,
+  scanRequest: RefObject<number>,
+  request: number
+): boolean {
+  return mounted.current && scanRequest.current === request
+}
 
 export function useRelayApiLocalScan() {
   const mounted = useMountedRef()
@@ -21,16 +29,14 @@ export function useRelayApiLocalScan() {
     const request = ++scanRequest.current
     try {
       const result = await window.api.relayKeys.inspectLocalConfigs()
-      if (mounted.current && scanRequest.current === request) {
+      if (isCurrentScan(mounted, scanRequest, request)) {
         setReport(result)
         setScanFailed(false)
+        setScanning(false)
       }
     } catch {
-      if (mounted.current && scanRequest.current === request) {
+      if (isCurrentScan(mounted, scanRequest, request)) {
         setScanFailed(true)
-      }
-    } finally {
-      if (mounted.current && scanRequest.current === request) {
         setScanning(false)
       }
     }

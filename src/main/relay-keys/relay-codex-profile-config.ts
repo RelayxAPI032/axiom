@@ -2,10 +2,7 @@ import { readFile, unlink } from 'node:fs/promises'
 import { join } from 'node:path'
 import { parse as parseToml } from 'smol-toml'
 import { getSystemCodexHomePath } from '../codex/configuration/homes/codex-home-paths'
-import {
-  readRawTomlConfig,
-  writeTomlConfigAtomically
-} from '../codex/configuration/toml/config-toml-atomic-write'
+import { readRelayCodexConfigFile, writeRelayCodexConfigFile } from './relay-codex-config-file'
 import type { StoredRelayKeySlot } from './relay-keys-store'
 import { CODEX_RELAY_PROVIDER_ID } from './relay-managed-cli-configs'
 import { catalogCodexProfileModels, type CodexModelCatalog } from './codex-profile-model-catalog'
@@ -18,6 +15,10 @@ import { updateCodexTomlSettings } from './relay-codex-toml-edit'
 
 const MODEL_CATALOG_NAME = 'axiom-relay-model-catalog.json'
 const CODEX_PROVIDER_TABLE = ['model_providers', CODEX_RELAY_PROVIDER_ID]
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+}
 
 function profileSettings(slot: StoredRelayKeySlot | null): Record<string, string | number> {
   if (!slot) {
@@ -43,7 +44,7 @@ export function renderCodexRelayProfileConfig(
   previous: StoredRelayKeySlot | null = null,
   routingOnly = false
 ): string {
-  let parsed: ReturnType<typeof parseToml>
+  let parsed: Record<string, unknown>
   try {
     parsed = parseToml(content.replace(/^\uFEFF/, ''))
   } catch {
@@ -74,21 +75,23 @@ export function renderCodexRelayProfileConfig(
     settings.push({ path: ['model_catalog_json'], value: null })
   }
   if (slot) {
-    const provider = (
-      parsed.model_providers as Record<string, Record<string, unknown>> | undefined
-    )?.[CODEX_RELAY_PROVIDER_ID]
+    const configured = isRecord(parsed.model_providers)
+      ? parsed.model_providers[CODEX_RELAY_PROVIDER_ID]
+      : undefined
+    const provider = isRecord(configured) ? configured : undefined
+    const providerUpdates: [string, string | null][] = [
+      ['name', JSON.stringify(RELAY_BRAND_NAME)],
+      ['base_url', JSON.stringify(RELAY_CHANNEL_ENDPOINTS.codex.officialBaseUrl)],
+      ['wire_api', JSON.stringify('responses')],
+      ['requires_openai_auth', 'false'],
+      ['env_key', JSON.stringify('OPENAI_API_KEY')],
+      ['experimental_bearer_token', null]
+    ]
     settings.push(
       ...(parsed.model_provider === CODEX_RELAY_PROVIDER_ID
         ? []
         : [{ path: ['model_provider'], value: JSON.stringify(CODEX_RELAY_PROVIDER_ID) }]),
-      ...[
-        ['name', JSON.stringify(RELAY_BRAND_NAME)],
-        ['base_url', JSON.stringify(RELAY_CHANNEL_ENDPOINTS.codex.officialBaseUrl)],
-        ['wire_api', JSON.stringify('responses')],
-        ['requires_openai_auth', 'false'],
-        ['env_key', JSON.stringify('OPENAI_API_KEY')],
-        ['experimental_bearer_token', null]
-      ]
+      ...providerUpdates
         .filter(([key, value]) => {
           if (
             routingOnly &&
@@ -98,10 +101,10 @@ export function renderCodexRelayProfileConfig(
             return false
           }
           return value === null
-            ? provider?.[key!] !== undefined
-            : provider?.[key!] !== JSON.parse(value!)
+            ? provider?.[key] !== undefined
+            : provider?.[key] !== JSON.parse(value)
         })
-        .map(([key, value]) => ({ path: [...CODEX_PROVIDER_TABLE, key!], value: value ?? null }))
+        .map(([key, value]) => ({ path: [...CODEX_PROVIDER_TABLE, key], value }))
     )
     if (provider?.model_catalog_json === MODEL_CATALOG_NAME) {
       settings.push({ path: [...CODEX_PROVIDER_TABLE, 'model_catalog_json'], value: null })
@@ -131,7 +134,8 @@ export async function writeCodexRelayProfileConfig(
     if (!(await shouldPublish())) {
       return false
     }
-    const original = readRawTomlConfig(configPath)
+    const initialSnapshot = await readRelayCodexConfigFile(configPath)
+    const original = initialSnapshot.content
     if (!slot && original === null) {
       return true
     }
@@ -150,7 +154,7 @@ export async function writeCodexRelayProfileConfig(
       try {
         current = await readFile(catalogPath, 'utf8')
       } catch (error) {
-        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+        if (!isRecord(error) || error.code !== 'ENOENT') {
           throw error
         }
       }
@@ -188,9 +192,14 @@ export async function writeCodexRelayProfileConfig(
           await restoreCatalog()
           return false
         }
-        const current = attempt === 0 ? original : readRawTomlConfig(configPath)
+        const snapshot =
+          attempt === 0 ? initialSnapshot : await readRelayCodexConfigFile(configPath)
+        const current = snapshot.content
         const updated = attempt === 0 ? next : render(current)
-        if (updated === current || writeTomlConfigAtomically(configPath, updated, current)) {
+        if (
+          updated === current ||
+          (await writeRelayCodexConfigFile(snapshot, updated, shouldPublish))
+        ) {
           return true
         }
       }

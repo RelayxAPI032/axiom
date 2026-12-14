@@ -88,11 +88,11 @@ function ModelRow({
         transition: reduceMotion ? undefined : transition
       }}
       className={cn(
-        'relative rounded-lg border border-border bg-background p-3 sm:p-4',
+        'relative min-w-0 rounded-lg border border-border bg-background px-2 py-1.5',
         isDragging && 'z-10 bg-card shadow-xs'
       )}
     >
-      <div className="flex gap-2 sm:gap-3">
+      <div className="grid min-w-0 grid-cols-[1.5rem_minmax(0,1fr)_1.5rem] gap-2">
         <Tooltip>
           <TooltipTrigger asChild>
             <Button
@@ -100,9 +100,9 @@ function ModelRow({
               {...attributes}
               {...listeners}
               type="button"
-              variant="ghost"
+              variant="ghost-muted"
               size="icon-xs"
-              className="mt-6 shrink-0 touch-none cursor-grab text-muted-foreground active:cursor-grabbing"
+              className="mt-5 touch-none cursor-grab self-start active:cursor-grabbing"
               disabled={disabled}
               aria-label={t('relayApi.editor.reorderModel', 'Reorder {{model}}', { model: label })}
             >
@@ -113,15 +113,16 @@ function ModelRow({
             {t('relayApi.editor.reorderModel', 'Reorder {{model}}', { model: label })}
           </TooltipContent>
         </Tooltip>
-        <div className="min-w-0 flex-1 space-y-3">
-          <div className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(8rem,0.48fr)_minmax(10rem,0.8fr)]">
-            <div className="min-w-0 space-y-1.5">
-              <Label htmlFor={`${id}-name`} className="text-xs text-muted-foreground">
+        <div className="min-w-0 space-y-1.5">
+          <div className="grid min-w-0 grid-cols-1 gap-2 @[40rem]/relay-editor:grid-cols-2 @[60rem]/relay-editor:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(6.5rem,0.45fr)_minmax(9rem,0.8fr)]">
+            <div className="min-w-0 space-y-1">
+              <Label htmlFor={`${id}-name`} variant="settings" className="min-w-0">
                 {t('relayApi.editor.displayName', 'Menu display name')}
               </Label>
               <Input
                 id={`${id}-name`}
                 value={model.displayName}
+                density="compact"
                 maxLength={120}
                 disabled={disabled}
                 aria-invalid={validate && invalidName}
@@ -133,29 +134,31 @@ function ModelRow({
                 onChange={(event) => update({ displayName: event.target.value })}
               />
             </div>
-            <div className="min-w-0 space-y-1.5">
-              <Label htmlFor={`${id}-model`} className="text-xs text-muted-foreground">
+            <div className="min-w-0 space-y-1">
+              <Label htmlFor={`${id}-model`} variant="settings" className="min-w-0">
                 {t('relayApi.editor.requestModel', 'Actual request model')}
               </Label>
               <Input
                 id={`${id}-model`}
                 variant="code"
+                density="compact"
                 value={model.model}
                 maxLength={256}
                 disabled={disabled}
                 aria-invalid={validate && invalidModel}
                 aria-describedby={error ? `${id}-error` : undefined}
-                placeholder="gpt-6.1-sol"
+                placeholder={t('relayApi.editor.modelPlaceholder', 'e.g. gpt-6.1-sol')}
                 onChange={(event) => update({ model: event.target.value })}
               />
             </div>
-            <div className="min-w-0 space-y-1.5">
-              <Label htmlFor={`${id}-context`} className="text-xs text-muted-foreground">
+            <div className="min-w-0 space-y-1">
+              <Label htmlFor={`${id}-context`} variant="settings" className="min-w-0">
                 {t('relayApi.editor.contextWindow', 'Context window')}
               </Label>
               <Input
                 id={`${id}-context`}
                 variant="code"
+                density="compact"
                 inputMode="numeric"
                 value={model.contextWindow}
                 disabled={disabled}
@@ -164,8 +167,8 @@ function ModelRow({
                 onChange={(event) => update({ contextWindow: event.target.value })}
               />
             </div>
-            <div className="min-w-0 space-y-1.5">
-              <Label id={`${id}-levels`} className="text-xs text-muted-foreground">
+            <div className="min-w-0 space-y-1">
+              <Label id={`${id}-levels`} variant="settings" className="min-w-0">
                 {t('relayApi.editor.reasoningLevels', 'Reasoning levels')}
               </Label>
               <Popover>
@@ -173,11 +176,12 @@ function ModelRow({
                   <Button
                     type="button"
                     variant="outline"
+                    size="xs"
                     disabled={disabled}
                     aria-labelledby={`${id}-levels ${id}-level-value`}
-                    className="h-9 w-full justify-between gap-2 px-3 font-normal"
+                    className="h-7 min-w-0 w-full justify-between"
                   >
-                    <span id={`${id}-level-value`} className="truncate">
+                    <span id={`${id}-level-value`} className="min-w-0 truncate">
                       {model.reasoningLevels.length
                         ? summarizeRelayReasoningLevels(model.reasoningLevels, levelLabels)
                         : t('relayApi.editor.notSet', 'Not set')}
@@ -188,50 +192,53 @@ function ModelRow({
                     />
                   </Button>
                 </PopoverTrigger>
-                <PopoverContent align="end" className="w-64 space-y-3">
-                  <p className="text-xs text-muted-foreground">
-                    {t('relayApi.editor.reasoningHelp', 'Choose the levels this model supports.')}
-                  </p>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="w-full justify-start"
-                    onClick={() => update({ reasoningLevels: [], defaultReasoningLevel: 'high' })}
-                  >
-                    {t('relayApi.editor.notSet', 'Not set')}
-                  </Button>
-                  <div className="grid grid-cols-2 gap-3">
-                    {RELAY_EDITOR_REASONING_LEVELS.map((level) => (
-                      <Label key={level} className="flex items-center gap-2 text-sm font-normal">
-                        <Checkbox
-                          checked={model.reasoningLevels.includes(level)}
-                          onCheckedChange={(checked) => {
-                            const levels = RELAY_EDITOR_REASONING_LEVELS.filter((item) =>
-                              item === level
-                                ? checked === true
-                                : model.reasoningLevels.includes(item)
-                            )
-                            update({
-                              reasoningLevels: levels,
-                              defaultReasoningLevel:
-                                levels.length === 0 || levels.includes(model.defaultReasoningLevel)
-                                  ? model.defaultReasoningLevel
-                                  : levels.includes('high')
-                                    ? 'high'
-                                    : levels[0]
-                            })
-                          }}
-                        />
-                        {levelLabels[level]}
-                      </Label>
-                    ))}
+                <PopoverContent align="end" className="w-64">
+                  <div className="space-y-3">
+                    <p className="text-xs text-muted-foreground">
+                      {t('relayApi.editor.reasoningHelp', 'Choose the levels this model supports.')}
+                    </p>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="w-full justify-start"
+                      onClick={() => update({ reasoningLevels: [], defaultReasoningLevel: 'high' })}
+                    >
+                      {t('relayApi.editor.notSet', 'Not set')}
+                    </Button>
+                    <div className="grid grid-cols-2 gap-3">
+                      {RELAY_EDITOR_REASONING_LEVELS.map((level) => (
+                        <Label key={level} variant="dialog">
+                          <Checkbox
+                            checked={model.reasoningLevels.includes(level)}
+                            onCheckedChange={(checked) => {
+                              const levels = RELAY_EDITOR_REASONING_LEVELS.filter((item) =>
+                                item === level
+                                  ? checked === true
+                                  : model.reasoningLevels.includes(item)
+                              )
+                              update({
+                                reasoningLevels: levels,
+                                defaultReasoningLevel:
+                                  levels.length === 0 ||
+                                  levels.includes(model.defaultReasoningLevel)
+                                    ? model.defaultReasoningLevel
+                                    : levels.includes('high')
+                                      ? 'high'
+                                      : levels[0]
+                              })
+                            }}
+                          />
+                          {levelLabels[level]}
+                        </Label>
+                      ))}
+                    </div>
                   </div>
                 </PopoverContent>
               </Popover>
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          <div className="grid min-w-0 grid-cols-2 gap-x-3 gap-y-2 @[40rem]/relay-editor:flex @[40rem]/relay-editor:flex-wrap @[40rem]/relay-editor:items-center @[40rem]/relay-editor:gap-x-4 @[40rem]/relay-editor:gap-y-1.5">
             <RelayApiModelOption
               label={t('relayApi.editor.fast', 'Fast')}
               value={model.fast ? 'on' : 'off'}
@@ -255,7 +262,11 @@ function ModelRow({
                 { value: 'direct', label: t('relayApi.editor.direct', 'Direct') },
                 { value: 'code_mode_only', label: t('relayApi.editor.codeOnly', 'Code only') }
               ]}
-              onChange={(value) => update({ toolMode: value as RelayApiModelDraft['toolMode'] })}
+              onChange={(value) => {
+                if (value === 'default' || value === 'direct' || value === 'code_mode_only') {
+                  update({ toolMode: value })
+                }
+              }}
             />
             {model.reasoningLevels.length > 0 ? (
               <RelayApiModelOption
@@ -266,9 +277,12 @@ function ModelRow({
                   label: levelLabels[value]
                 }))}
                 disabled={disabled}
-                onChange={(value) =>
-                  update({ defaultReasoningLevel: value as RelayCodexReasoningLevel })
-                }
+                onChange={(value) => {
+                  const level = model.reasoningLevels.find((item) => item === value)
+                  if (level) {
+                    update({ defaultReasoningLevel: level })
+                  }
+                }}
               />
             ) : null}
           </div>
@@ -285,9 +299,9 @@ function ModelRow({
           <TooltipTrigger asChild>
             <Button
               type="button"
-              variant="ghost"
+              variant="ghost-muted-destructive"
               size="icon-xs"
-              className="mt-6 shrink-0 text-muted-foreground hover:text-destructive"
+              className="mt-5 self-start"
               disabled={disabled}
               onClick={remove}
               aria-label={t('relayApi.editor.deleteModel', 'Delete {{model}}', { model: label })}
@@ -337,7 +351,7 @@ export function RelayApiModelEditor({
       }}
     >
       <SortableContext items={models.map(({ id }) => id)} strategy={verticalListSortingStrategy}>
-        <div className="space-y-3">
+        <div className="min-w-0 space-y-2">
           {models.map((model) => (
             <ModelRow
               key={model.id}

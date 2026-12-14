@@ -56,10 +56,10 @@ export function RelayApiProfileDialog({
 
   return (
     <section
-      className="flex h-full min-h-0 flex-col bg-background text-foreground"
+      className="@container/relay-editor flex h-full min-h-0 min-w-0 flex-col bg-background text-foreground"
       aria-labelledby={`${id}-title`}
     >
-      <header className="flex shrink-0 items-center gap-3 border-b border-border px-4 py-3 sm:px-6">
+      <header className="flex shrink-0 items-center gap-3 border-b border-border px-4 py-2 @[48rem]/relay-editor:px-5">
         <Tooltip>
           <TooltipTrigger asChild>
             <Button
@@ -86,7 +86,7 @@ export function RelayApiProfileDialog({
       </header>
       <form
         noValidate
-        className="flex min-h-0 flex-1 flex-col"
+        className="flex min-h-0 min-w-0 flex-1 flex-col"
         onSubmit={(event) => void save(event)}
         onKeyDown={(event) => {
           if (
@@ -100,9 +100,9 @@ export function RelayApiProfileDialog({
           }
         }}
       >
-        <div className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto">
-          <div className="mx-auto w-full max-w-7xl space-y-7 px-4 py-5 sm:px-6 sm:py-6">
-            <div className="flex items-start gap-3 rounded-lg bg-muted px-4 py-3 text-sm">
+        <div className="scrollbar-sleek min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto">
+          <div className="mx-auto w-full min-w-0 max-w-7xl space-y-3 px-4 py-3 @[48rem]/relay-editor:space-y-2 @[48rem]/relay-editor:px-5">
+            <div className="flex items-start gap-2 rounded-lg bg-muted px-3 py-2 text-xs leading-4">
               <Info className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
               <p>
                 {active
@@ -120,7 +120,7 @@ export function RelayApiProfileDialog({
             </div>
             <RelayApiProfileFields state={state} />
             {isCodex ? (
-              <section className="space-y-4" aria-labelledby={`${id}-models-title`}>
+              <section className="min-w-0 space-y-2" aria-labelledby={`${id}-models-title`}>
                 <div className="flex flex-wrap items-end justify-between gap-3">
                   <div className="space-y-1">
                     <h2 id={`${id}-models-title`} className="text-base font-semibold">
@@ -224,7 +224,7 @@ export function RelayApiProfileDialog({
                     onChange={(event) => setDefaultModel(event.target.value)}
                   />
                 </div>
-                <div className="grid gap-5 sm:grid-cols-2">
+                <div className="grid min-w-0 grid-cols-1 gap-4 @[40rem]/relay-editor:grid-cols-2">
                   <div className="space-y-2">
                     <Label htmlFor={`${id}-context`}>
                       {t('relayApi.editor.contextWindow', 'Context window')}
@@ -299,7 +299,7 @@ export function RelayApiProfileDialog({
             )}
           </div>
         </div>
-        <footer className="shrink-0 border-t border-border bg-background px-4 py-3 sm:px-6">
+        <footer className="shrink-0 border-t border-border bg-background px-4 py-2 @[48rem]/relay-editor:px-5">
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-end gap-3">
             {saveError ? (
               <p role="alert" className="mr-auto text-xs text-destructive">

@@ -1,5 +1,5 @@
 import type { Translate } from '@/i18n/use-translate'
-import type { RelayProviderChannelId } from '../../../../../shared/relay-keys'
+import { LOCKED_RELAY_HOST, type RelayProviderChannelId } from '../../../../../shared/relay-keys'
 import type { SettingsSearchEntry } from '../search/settings-search'
 
 export function getRelayChannelLabels(t: Translate): Record<RelayProviderChannelId, string> {
@@ -21,7 +21,11 @@ export function getRelayKeysPaneSearchEntries(t: Translate): SettingsSearchEntry
         'relayKeys.nav.description',
         'Manage separate API profiles for your agents at https://ai.kvax.top.'
       ),
-      keywords: ['API Key', 'Relay', 'ai.kvax.top', 'CC-Switch']
+      keywords: [
+        t('relayApi.editor.apiKey', 'API key'),
+        t('relayKeys.search.relay', 'Relay'),
+        LOCKED_RELAY_HOST
+      ]
     },
     {
       title: t('relayApi.profile.title', 'Profiles'),

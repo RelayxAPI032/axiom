@@ -29,6 +29,7 @@ export function KvaxSetupWizard({
 }: KvaxSetupWizardProps): React.JSX.Element {
   const t = useTranslate()
   const wizard = useKvaxSetupWizard(onboarding, onOnboardingChange)
+  const { headingRef } = wizard
   const languageOffer = useOnboardingLanguageOffer(onboarding.lastCompletedStep)
   const { ref: dialogRef, scope: dialogScope } = useOverlayFocusScope()
   const openerRef = useRef<HTMLElement | null>(null)
@@ -61,7 +62,7 @@ export function KvaxSetupWizard({
             const activeElement = document.activeElement
             openerRef.current = activeElement instanceof HTMLElement ? activeElement : null
             event.preventDefault()
-            wizard.headingRef.current?.focus({ preventScroll: true })
+            headingRef.current?.focus({ preventScroll: true })
           }}
           onCloseAutoFocus={(event) =>
             handleOverlayCloseAutoFocus(event, (close) => {
@@ -89,7 +90,7 @@ export function KvaxSetupWizard({
                   aria-hidden="true"
                   className="h-7 w-auto shrink-0 invert dark:invert-0"
                 />
-                <span>Axiom</span>
+                <span>{t('kvaxSetup.brand', 'Axiom')}</span>
               </div>
               <OverlayFocusScope value={dialogScope}>
                 <OnboardingLanguageSwitcher
@@ -140,7 +141,7 @@ export function KvaxSetupWizard({
               ) : null}
               <DialogPrimitive.Title asChild>
                 <h1
-                  ref={wizard.headingRef}
+                  ref={headingRef}
                   tabIndex={-1}
                   className="text-2xl font-semibold text-foreground outline-none"
                 >

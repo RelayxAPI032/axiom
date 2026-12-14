@@ -1,5 +1,6 @@
 {
   "relayApi": {
+    "title": "RelayX API",
     "actions": {
       "add": "新增配置",
       "scan": "重新读取本机",
@@ -97,6 +98,8 @@
       "addressHelp": "API 请求统一使用此地址，可配置密钥和模型。",
       "testConnection": "测试连接",
       "modelList": "模型列表",
+      "modelLimit": "此配置已达到 1,000 个模型上限，删除已有模型后可继续添加。",
+      "modelPlaceholder": "例如 gpt-6.1-sol",
       "modelsHelp": "第一个模型为默认模型，修改列表后请重新启动 Codex。",
       "fetchModels": "获取模型列表",
       "addModel": "手动添加",
@@ -143,6 +146,9 @@
     }
   },
   "relayKeys": {
+    "search": {
+      "relay": "中转"
+    },
     "desktopOnly": "请在 Axiom 桌面应用中管理中转 API 密钥。",
     "dialog": {
       "cancel": "取消",
@@ -31983,6 +31989,7 @@
     }
   },
   "kvaxSetup": {
+    "brand": "Axiom",
     "actions": {
       "openWizard": "设置向导",
       "later": "稍后设置",
@@ -32052,6 +32059,7 @@
       "requiresNode": "请先安装 Node.js / npm。"
     },
     "relay": {
+      "keyPlaceholder": "sk-...",
       "routing": "API 请求地址固定，此密钥用于所选工具。",
       "configured": "此工具已启用 API 密钥",
       "label": "密钥标签",

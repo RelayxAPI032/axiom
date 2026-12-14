@@ -9,6 +9,16 @@ export const FALLBACK_CODEX_MODEL_CATALOG: CodexModelCatalog = {
 
 const catalogByCommand = new Map<string, Promise<CodexModelCatalog>>()
 
+function isCodexModelRecord(model: unknown): model is CodexModelRecord {
+  return (
+    model !== null &&
+    typeof model === 'object' &&
+    'slug' in model &&
+    typeof model.slug === 'string' &&
+    model.slug.length > 0
+  )
+}
+
 function parseBundledModelCatalog(value: string): CodexModelCatalog {
   const text = value.replace(/^\uFEFF/, '').trim()
   const parsed: unknown = JSON.parse(text)
@@ -17,18 +27,11 @@ function parseBundledModelCatalog(value: string): CodexModelCatalog {
     typeof parsed !== 'object' ||
     !('models' in parsed) ||
     !Array.isArray(parsed.models) ||
-    !parsed.models.every(
-      (model) =>
-        model !== null &&
-        typeof model === 'object' &&
-        'slug' in model &&
-        typeof model.slug === 'string' &&
-        model.slug.length > 0
-    )
+    !parsed.models.every(isCodexModelRecord)
   ) {
     throw new Error('Codex did not return its bundled model catalog')
   }
-  return { models: parsed.models as CodexModelRecord[] }
+  return { models: parsed.models }
 }
 
 export function loadBundledCodexModelCatalog(
@@ -172,6 +175,11 @@ function findBundledModel(
   if (exact) {
     return exact
   }
-  const parts = model.split('/')
-  return parts.length === 2 && /^[\w-]+$/.test(parts[0]!) ? longestPrefix(parts[1]!) : undefined
+  const [namespace, name, ...rest] = model.split('/')
+  return namespace !== undefined &&
+    name !== undefined &&
+    rest.length === 0 &&
+    /^[\w-]+$/.test(namespace)
+    ? longestPrefix(name)
+    : undefined
 }

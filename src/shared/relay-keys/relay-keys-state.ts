@@ -22,7 +22,7 @@ const slotSchema = lazyZodSchema(() =>
 export const relayKeysStateSchema = lazyZodSchema(() =>
   z.object({
     version: z.literal(2),
-    codexConfigAppliedRevision: z.number().nullable(),
+    codexConfigAppliedRevision: z.number().nullable().default(null),
     channels: z.record(
       z.enum(RELAY_PROVIDER_CHANNEL_IDS),
       z.object({ activeSlotId: z.string().nullable() })

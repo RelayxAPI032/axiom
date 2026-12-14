@@ -136,9 +136,8 @@ export function useRelayApiProfileEditor(editor: RelayApiProfileEditor, onClose:
         setSaveError(true)
         setSaving(false)
       }
-    } finally {
-      requestInFlight.current = false
     }
+    requestInFlight.current = false
   }
 
   function testKey(): void {
@@ -162,6 +161,7 @@ export function useRelayApiProfileEditor(editor: RelayApiProfileEditor, onClose:
         apiKey ? { channel, rawApiKey: apiKey } : { channel, slotId: slot?.id }
       )
       if (!mounted.current) {
+        requestInFlight.current = false
         return
       }
       const names = [...new Set(result.map((name) => name.trim()).filter(Boolean))]
@@ -191,11 +191,10 @@ export function useRelayApiProfileEditor(editor: RelayApiProfileEditor, onClose:
       if (mounted.current) {
         setModelListError(true)
       }
-    } finally {
-      requestInFlight.current = false
-      if (mounted.current) {
-        setLoadingModels(false)
-      }
+    }
+    requestInFlight.current = false
+    if (mounted.current) {
+      setLoadingModels(false)
     }
   }
 

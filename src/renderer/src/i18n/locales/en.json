@@ -1,5 +1,6 @@
 {
   "relayApi": {
+    "title": "RelayX API",
     "actions": {
       "add": "Add Profile",
       "scan": "Scan Local",
@@ -103,6 +104,8 @@
       "activeNotice": "This profile is currently in use. Saving updates its configuration. Open a new {{agent}} session to use the changes.",
       "profileNotice": "Configure this profile for {{agent}}. You can select it from your saved API profiles after saving.",
       "modelList": "Model list",
+      "modelLimit": "This profile has reached its limit of 1,000 models. Remove a model to add another.",
+      "modelPlaceholder": "e.g. gpt-6.1-sol",
       "modelsHelp": "The first model is the default. Restart Codex after changing this list.",
       "fetchModels": "Fetch model list",
       "addModel": "Add manually",
@@ -143,6 +146,9 @@
     }
   },
   "relayKeys": {
+    "search": {
+      "relay": "Relay"
+    },
     "desktopOnly": "Manage relay API keys in the Axiom desktop app.",
     "dialog": {
       "cancel": "Cancel",
@@ -34204,6 +34210,7 @@
     }
   },
   "kvaxSetup": {
+    "brand": "Axiom",
     "actions": {
       "openWizard": "Setup wizard",
       "later": "Set up later",
@@ -34273,6 +34280,7 @@
       "requiresNode": "Install Node.js / npm first."
     },
     "relay": {
+      "keyPlaceholder": "sk-...",
       "routing": "The API address is fixed. This key applies to the selected agent.",
       "configured": "This agent has an active API key",
       "label": "Key label",

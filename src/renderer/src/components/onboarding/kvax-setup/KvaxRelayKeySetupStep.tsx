@@ -159,7 +159,7 @@ export function KvaxRelayKeySetupStep({
               type={showKey ? 'text' : 'password'}
               value={apiKeyDraft}
               onChange={(event) => onApiKeyDraftChange(event.target.value)}
-              placeholder="sk-..."
+              placeholder={t('kvaxSetup.relay.keyPlaceholder', 'sk-...')}
               autoComplete="off"
               autoCapitalize="none"
               spellCheck={false}

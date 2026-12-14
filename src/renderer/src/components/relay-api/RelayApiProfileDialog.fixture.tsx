@@ -59,7 +59,7 @@ const slot: RelayKeySlotPublic = {
 
 function EditorPreview({ narrow = false }: { narrow?: boolean }): React.JSX.Element {
   return (
-    <div className={narrow ? 'h-[844px]' : 'h-[1120px]'}>
+    <div className={narrow ? 'h-[844px]' : 'h-[860px]'}>
       <RelayApiProfileDialog
         editor={{ channel: 'codex', slot, active: true, agentName: 'Codex' }}
         onClose={() => {}}
@@ -69,7 +69,7 @@ function EditorPreview({ narrow = false }: { narrow?: boolean }): React.JSX.Elem
 }
 
 export const desktop = defineFixture({
-  width: 1440,
+  width: 1220,
   render: () => <EditorPreview />
 })
 

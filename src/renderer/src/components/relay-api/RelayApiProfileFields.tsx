@@ -37,9 +37,9 @@ export function RelayApiProfileFields({ state }: { state: RelayApiProfileState }
   } = state
   return (
     <>
-      <div className="grid gap-5 sm:grid-cols-2">
-        <div className="space-y-2">
-          <Label htmlFor={`${id}-label`}>
+      <div className="grid min-w-0 grid-cols-1 gap-3 @[40rem]/relay-editor:grid-cols-2">
+        <div className="min-w-0 space-y-1">
+          <Label variant="dialog-field" htmlFor={`${id}-label`}>
             {t('relayApi.editor.name', 'Name')}{' '}
             <span className="text-destructive" aria-hidden="true">
               *
@@ -48,12 +48,17 @@ export function RelayApiProfileFields({ state }: { state: RelayApiProfileState }
           <div className="flex items-center gap-2">
             <div
               aria-hidden="true"
-              className="flex size-9 shrink-0 items-center justify-center rounded-md border border-border bg-muted text-xs font-semibold text-muted-foreground"
+              className="flex size-8 shrink-0 items-center justify-center rounded-md border border-border bg-muted text-xs font-semibold text-muted-foreground"
             >
-              {label.trim().slice(0, 2).toUpperCase() || 'API'}
+              {label.trim() ? (
+                label.trim().slice(0, 2).toUpperCase()
+              ) : (
+                <KeyRound className="size-4" aria-hidden="true" />
+              )}
             </div>
             <Input
               id={`${id}-label`}
+              className="h-8"
               value={label}
               required
               autoFocus
@@ -69,10 +74,13 @@ export function RelayApiProfileFields({ state }: { state: RelayApiProfileState }
             </p>
           ) : null}
         </div>
-        <div className="space-y-2">
-          <Label htmlFor={`${id}-note`}>{t('relayApi.editor.note', 'Note')}</Label>
+        <div className="min-w-0 space-y-1">
+          <Label variant="dialog-field" htmlFor={`${id}-note`}>
+            {t('relayApi.editor.note', 'Note')}
+          </Label>
           <Input
             id={`${id}-note`}
+            className="h-8"
             value={note}
             maxLength={200}
             disabled={saving}
@@ -84,11 +92,13 @@ export function RelayApiProfileFields({ state }: { state: RelayApiProfileState }
           />
         </div>
       </div>
-      <div className="space-y-2">
-        <Label htmlFor={`${id}-website`}>{t('relayApi.editor.website', 'Website')}</Label>
+      <div className="min-w-0 space-y-1">
+        <Label variant="dialog-field" htmlFor={`${id}-website`}>
+          {t('relayApi.editor.website', 'Website')}
+        </Label>
         <div className="relative">
           <Globe
-            className="pointer-events-none absolute top-2.5 left-3 size-4 text-muted-foreground"
+            className="pointer-events-none absolute top-2 left-3 size-4 text-muted-foreground"
             aria-hidden="true"
           />
           <Input
@@ -96,9 +106,10 @@ export function RelayApiProfileFields({ state }: { state: RelayApiProfileState }
             type="url"
             value={website}
             maxLength={2048}
-            className="pl-9"
+            inset="leadingIcon"
+            className="h-8"
             disabled={saving}
-            placeholder="https://ai.kvax.top"
+            placeholder={LOCKED_RELAY_ORIGIN}
             aria-invalid={validateForm && invalidWebsite}
             aria-describedby={`${id}-website-help`}
             onChange={(event) => setWebsite(event.target.value)}
@@ -106,11 +117,7 @@ export function RelayApiProfileFields({ state }: { state: RelayApiProfileState }
         </div>
         <p
           id={`${id}-website-help`}
-          className={
-            validateForm && invalidWebsite
-              ? 'text-xs text-destructive'
-              : 'text-xs text-muted-foreground'
-          }
+          className={validateForm && invalidWebsite ? 'text-xs text-destructive' : 'sr-only'}
         >
           {validateForm && invalidWebsite
             ? t('relayApi.editor.websiteError', 'Enter a valid HTTP or HTTPS website address.')
@@ -120,9 +127,9 @@ export function RelayApiProfileFields({ state }: { state: RelayApiProfileState }
               )}
         </p>
       </div>
-      <div className="space-y-2">
+      <div className="min-w-0 space-y-1">
         <div className="flex items-center justify-between gap-3">
-          <Label htmlFor={`${id}-key`}>
+          <Label variant="dialog-field" htmlFor={`${id}-key`}>
             {t('relayApi.editor.apiKey', 'API key')}{' '}
             {!slot ? (
               <span className="text-destructive" aria-hidden="true">
@@ -143,14 +150,16 @@ export function RelayApiProfileFields({ state }: { state: RelayApiProfileState }
         </div>
         <div className="relative">
           <KeyRound
-            className="pointer-events-none absolute top-2.5 left-3 size-4 text-muted-foreground"
+            className="pointer-events-none absolute top-2 left-3 size-4 text-muted-foreground"
             aria-hidden="true"
           />
           <Input
             id={`${id}-key`}
             variant="code"
             type={showKey ? 'text' : 'password'}
-            className="pr-11 pl-9"
+            inset="leadingIcon"
+            adornment="trailing"
+            className="h-8"
             autoComplete="off"
             autoCapitalize="none"
             spellCheck={false}
@@ -175,8 +184,8 @@ export function RelayApiProfileFields({ state }: { state: RelayApiProfileState }
               <Button
                 type="button"
                 variant="ghost"
-                size="icon-sm"
-                className="absolute top-0.5 right-1"
+                size="icon-xs"
+                className="absolute top-1 right-1"
                 disabled={!apiKey || saving}
                 aria-label={revealLabel}
                 onClick={() => setShowKey((current) => !current)}
@@ -191,7 +200,10 @@ export function RelayApiProfileFields({ state }: { state: RelayApiProfileState }
             <TooltipContent>{revealLabel}</TooltipContent>
           </Tooltip>
         </div>
-        <p id={`${id}-key-help`} className="text-xs text-muted-foreground">
+        <p
+          id={`${id}-key-help`}
+          className="text-xs text-muted-foreground @[48rem]/relay-editor:sr-only"
+        >
           {slot
             ? t(
                 'relayApi.editor.keepKey',
@@ -210,9 +222,9 @@ export function RelayApiProfileFields({ state }: { state: RelayApiProfileState }
           </p>
         ) : null}
       </div>
-      <div className="space-y-2">
+      <div className="min-w-0 space-y-1">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <Label htmlFor={`${id}-base`}>
+          <Label variant="dialog-field" htmlFor={`${id}-base`}>
             {t('relayApi.editor.requestAddress', 'API request address')}
           </Label>
           <Button type="button" variant="ghost" size="xs" disabled={busy} onClick={testKey}>
@@ -233,9 +245,9 @@ export function RelayApiProfileFields({ state }: { state: RelayApiProfileState }
           value={LOCKED_RELAY_ORIGIN}
           readOnly
           aria-describedby={`${id}-base-help`}
-          className="bg-muted/40 text-muted-foreground"
+          className="h-8"
         />
-        <p id={`${id}-base-help`} className="text-xs text-muted-foreground">
+        <p id={`${id}-base-help`} className="sr-only">
           {t(
             'relayApi.editor.addressHelp',
             'All API requests use this address. Authentication and model settings are configurable below.'

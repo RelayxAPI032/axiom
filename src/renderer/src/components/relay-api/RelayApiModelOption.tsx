@@ -23,12 +23,20 @@ export function RelayApiModelOption({
 }) {
   const id = useId()
   return (
-    <div className="flex items-center gap-2">
-      <Label htmlFor={id} className="text-xs font-normal text-muted-foreground">
+    <div className="flex min-w-0 flex-col gap-1 @[40rem]/relay-editor:flex-row @[40rem]/relay-editor:items-center @[40rem]/relay-editor:gap-2">
+      <Label
+        htmlFor={id}
+        variant="settings"
+        className="min-w-0 @[40rem]/relay-editor:whitespace-nowrap"
+      >
         {label}
       </Label>
       <Select value={value} onValueChange={onChange} disabled={disabled}>
-        <SelectTrigger id={id} size="sm" className="min-w-24 text-xs">
+        <SelectTrigger
+          id={id}
+          size="xs"
+          className="w-full min-w-0 @[40rem]/relay-editor:w-auto @[40rem]/relay-editor:min-w-20"
+        >
           <SelectValue />
         </SelectTrigger>
         <SelectContent>

@@ -24,7 +24,7 @@ export default function RelayApiManagementPage(): React.JSX.Element {
   const t = useTranslate()
   return isWebClientLocation() ? (
     <section className="space-y-2 p-6">
-      <h1 className="text-lg font-semibold">RelayX API</h1>
+      <h1 className="text-lg font-semibold">{t('relayApi.title', 'RelayX API')}</h1>
       <p className="text-sm text-muted-foreground">
         {t('relayKeys.desktopOnly', 'Manage relay API keys in the Axiom desktop app.')}
       </p>
@@ -70,10 +70,9 @@ function DesktopRelayApiManagementPage(): React.JSX.Element {
       toast.success(t('relayApi.local.imported', 'Local key imported'))
     } catch {
       toast.error(t('relayApi.local.importFailed', 'Could not import the local key. Try again.'))
-    } finally {
-      if (mounted.current) {
-        setImportingAgent(null)
-      }
+    }
+    if (mounted.current) {
+      setImportingAgent(null)
     }
   }
 
@@ -122,7 +121,7 @@ function DesktopRelayApiManagementPage(): React.JSX.Element {
     <div className="flex h-full min-h-0 flex-col bg-background text-foreground">
       <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3 sm:px-6">
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-lg font-semibold">RelayX API</h1>
+          <h1 className="text-lg font-semibold">{t('relayApi.title', 'RelayX API')}</h1>
           <SettingsBadge tone="muted">
             <span className="font-mono">{LOCKED_RELAY_ORIGIN}</span>
           </SettingsBadge>

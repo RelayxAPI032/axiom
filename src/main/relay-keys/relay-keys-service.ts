@@ -144,9 +144,10 @@ class RelayKeysService {
         channel,
         apiKey,
         baseUrl,
-        env: apiKey
-          ? { ...buildRelayEnvForAgent(agent, apiKey, overrides), CODEX_HOME: codexHome! }
-          : {},
+        env:
+          apiKey && codexHome
+            ? { ...buildRelayEnvForAgent(agent, apiKey, overrides), CODEX_HOME: codexHome }
+            : {},
         ...(codexHome ? { managedCodexHome: codexHome } : {})
       }
     }

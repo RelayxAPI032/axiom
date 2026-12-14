@@ -122,7 +122,7 @@ function updateSetting(content: string, { path, value }: Setting): string {
   let table: string[] = []
   let tableIsArray = false
   let offset = 0
-  let insertion = { path: [] as string[], offset: content.length }
+  let insertion: { path: string[]; offset: number } = { path: [], offset: content.length }
   const lines = content.split('\n')
   for (const line of lines) {
     if (isTomlStructuralLine(state)) {

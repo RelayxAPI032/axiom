@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { Activity, Loader2, Pencil, Play, Square, Trash2 } from 'lucide-react'
+import { Activity, KeyRound, Loader2, Pencil, Play, Square, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { AgentIcon } from '@/components/agent/icons/AgentIcon'
 import { SettingsBadge } from '@/components/settings/form-controls/SettingsFormControls'
@@ -82,10 +82,9 @@ export function RelayApiProfileCard({
       toast.error(
         t('relayApi.profile.switchFailed', 'Could not switch the active profile. Try again.')
       )
-    } finally {
-      if (mounted.current) {
-        setActivating(false)
-      }
+    }
+    if (mounted.current) {
+      setActivating(false)
     }
   }
 
@@ -110,7 +109,7 @@ export function RelayApiProfileCard({
     >
       <div className="flex w-full min-w-0 items-start gap-3 sm:w-auto sm:flex-1">
         <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-border bg-muted/50 text-xs font-medium">
-          {agentId ? <AgentIcon agent={agentId} size={18} /> : 'RX'}
+          {agentId ? <AgentIcon agent={agentId} size={18} /> : <KeyRound className="size-4" />}
         </span>
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-1.5">
