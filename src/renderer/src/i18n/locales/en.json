@@ -5,22 +5,9 @@
       "scan": "Scan Local",
       "wizard": "Setup Wizard"
     },
-    "dialog": {
-      "lockedHelp": "The endpoint is locked to RelayX API (https://ai.kvax.top). Manage the key and model settings here.",
-      "numberError": "Enter a positive whole number.",
-      "save": "Save profile",
-      "saveFailed": "Could not save the profile. Try again.",
-      "saved": "Profile saved"
-    },
     "fields": {
       "apiKey": "API key",
-      "baseUrl": "Base URL",
-      "context": "Context window",
-      "label": "Profile name",
-      "model": "Default model",
-      "note": "Note",
-      "output": "Max output tokens",
-      "reasoning": "Reasoning effort"
+      "baseUrl": "Base URL"
     },
     "local": {
       "detected": "Local configuration",
@@ -33,13 +20,10 @@
       "relay": "Points to RelayX",
       "scanFailed": "Could not scan local configuration. Try again.",
       "scanning": "Scanning local configuration…",
-      "summary": "Agents with local configuration · {{count}}",
       "title": "Local machine"
     },
-    "locked": "Locked",
     "profile": {
       "activate": "Activate profile",
-      "activateFailed": "Could not activate the profile. Try again.",
       "activated": "Profile activated",
       "active": "In use",
       "connected": "Connected",
@@ -53,32 +37,21 @@
       "output": "{{tokens}} output",
       "test": "Test connection",
       "testFailed": "Connection failed",
-      "title": "Profiles"
+      "title": "Profiles",
+      "deactivate": "Deactivate profile",
+      "deactivated": "Profile deactivated",
+      "switchFailed": "Could not switch the active profile. Try again.",
+      "deleted": "Profile deleted",
+      "deleteTitle": "Delete profile?",
+      "deleteDescription": "The saved profile “{{label}}” will be removed.",
+      "deleteFailed": "Could not delete the profile. Try again."
     },
     "rail": {
       "label": "API Management"
     },
-    "reasoning": {
-      "default": "Default",
-      "high": "High",
-      "low": "Low",
-      "medium": "Medium",
-      "xhigh": "Extra high"
-    },
     "restart": {
       "agent": "Open a new chat or terminal tab to use key and model changes. Open {{agent}} sessions keep their previous configuration.",
-      "dismiss": "Dismiss notice",
-      "global": "Open a new chat or terminal tab to use key and model changes. Existing sessions keep their previous configuration."
-    },
-    "routing": {
-      "dedicated": "Dedicated Profile",
-      "failed": "Could not change profile routing. Try again.",
-      "global": "Follow Global",
-      "inherited": "Global profile",
-      "label": "Profile routing",
-      "noGlobal": "No global profile is active.",
-      "savedDedicated": "Switch to Dedicated Profile to view saved profiles.",
-      "viewGlobal": "View global profiles"
+      "dismiss": "Dismiss notice"
     },
     "tabs": {
       "antigravity": "Antigravity",
@@ -88,7 +61,6 @@
       "copilot": "Copilot CLI",
       "dsh": "DeepSeek Harness",
       "gemini": "Gemini CLI",
-      "global": "Global",
       "grok": "Grok",
       "label": "Agent configuration",
       "minimax": "MiniMax Code",
@@ -96,65 +68,98 @@
       "opencode": "OpenCode",
       "pi": "Pi",
       "unconfigured": "No active key"
+    },
+    "editor": {
+      "unnamedModel": "Untitled model",
+      "enabled": "On",
+      "disabled": "Off",
+      "none": "None",
+      "minimal": "Minimal",
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High",
+      "xhigh": "Extra high",
+      "max": "Maximum",
+      "reorderModel": "Reorder {{model}}",
+      "displayName": "Menu display name",
+      "displayNamePlaceholder": "Name shown in the model menu",
+      "requestModel": "Actual request model",
+      "contextWindow": "Context window",
+      "reasoningLevels": "Reasoning levels",
+      "notSet": "Not set",
+      "reasoningHelp": "Choose the levels this model supports.",
+      "fast": "Fast",
+      "lite": "Lite",
+      "toolMode": "Tool mode",
+      "default": "Default",
+      "direct": "Direct",
+      "codeOnly": "Code only",
+      "defaultEffort": "Default effort",
+      "modelError": "Enter both model names and a context window between 1 and 10,000,000.",
+      "deleteModel": "Delete {{model}}",
+      "back": "Back to profiles",
+      "editTitle": "Edit {{name}}",
+      "addTitle": "Add API profile",
+      "activeNotice": "This profile is currently in use. Saving updates its configuration. Open a new {{agent}} session to use the changes.",
+      "profileNotice": "Configure this profile for {{agent}}. You can select it from your saved API profiles after saving.",
+      "modelList": "Model list",
+      "modelsHelp": "The first model is the default. Restart Codex after changing this list.",
+      "fetchModels": "Fetch model list",
+      "addModel": "Add manually",
+      "fetchModelsFailed": "Could not fetch models. Check the key and try again, or add a model manually.",
+      "modelsEmpty": "Fetch available models or add your first model manually.",
+      "modelSettings": "Model settings",
+      "defaultModel": "Default model",
+      "numberError": "Enter a positive whole number.",
+      "maxOutput": "Max output tokens",
+      "reasoningEffort": "Reasoning effort",
+      "saveFailed": "Could not save the profile. Try again.",
+      "cancel": "Cancel",
+      "save": "Save",
+      "name": "Name",
+      "nameRequired": "Enter a profile name.",
+      "note": "Note",
+      "notePlaceholder": "For example, a work or personal account",
+      "website": "Website",
+      "websiteError": "Enter a valid HTTP or HTTPS website address.",
+      "websiteHelp": "An optional website for your reference. It does not change the API request address.",
+      "apiKey": "API key",
+      "copy": "Copy",
+      "keyPlaceholder": "Enter your API key",
+      "keepKey": "Leave blank to keep the saved key. Reveal and copy apply to a newly entered key.",
+      "keyHelp": "Your API key is encrypted using the system’s secure storage.",
+      "invalidKey": "Use printable ASCII characters without spaces.",
+      "keyRequired": "Enter an API key.",
+      "requestAddress": "API request address",
+      "testConnection": "Test connection",
+      "addressHelp": "All API requests use this address. Authentication and model settings are configurable below.",
+      "hideKey": "Hide API key",
+      "showKey": "Show API key",
+      "saved": "Profile saved",
+      "modelsFetched": "{{count}} models returned. Your existing settings were kept.",
+      "noModelsReturned": "The provider returned no models. You can add a model manually.",
+      "copied": "API key copied",
+      "copyFailed": "Could not copy the API key."
     }
   },
   "relayKeys": {
-    "channels": {
-      "add": "Add channel key",
-      "channelKey": "Channel Key",
-      "configured": "Key configured",
-      "empty": "No channel keys saved",
-      "followDescription": "Use the active global key for this channel.",
-      "followGlobal": "Follow Global",
-      "inheritedKey": "Inherited key",
-      "keySource": "Key source",
-      "modeFailed": "Could not change the key source. Try again.",
-      "noInheritedKey": "Activate a global key or switch to Channel Key.",
-      "officialEndpoint": "Official endpoint",
-      "overrideDescription": "Use a separate key for this channel.",
-      "saved": "Saved channel keys",
-      "title": "Channel API keys"
-    },
     "desktopOnly": "Manage relay API keys in the Axiom desktop app.",
     "dialog": {
-      "addDescription": "Save a key for the locked relay.",
-      "addTitle": "Add API key",
       "cancel": "Cancel",
-      "editDescription": "Update the label or replace the saved key.",
-      "editTitle": "Edit API key",
       "hideKey": "Hide API key",
-      "keepKey": "Leave blank to keep the saved key",
       "key": "API key",
-      "keyInvalid": "Use printable ASCII characters without spaces.",
-      "keyRequired": "Enter an API key.",
-      "label": "Label",
-      "labelRequired": "Enter a label.",
-      "save": "Save key",
       "saveFailed": "Could not save this API key. Try again.",
       "saved": "API key saved",
-      "setActive": "Set as active",
       "showKey": "Show API key"
     },
     "endpoint": {
-      "description": "The relay host is fixed. Each channel uses its official protocol path.",
-      "encryption": "Key storage encryption",
-      "encryptionHint": "Enable your system’s secure storage to save keys.",
-      "encryptionUnavailable": "Unavailable",
-      "locked": "Locked",
-      "secureStorage": "DPAPI / SafeStorage",
-      "title": "Locked relay endpoint"
-    },
-    "global": {
-      "add": "Add global key",
-      "description": "Channels set to Follow Global use the active global key.",
-      "empty": "No global keys saved",
-      "title": "Global API keys"
+      "encryptionHint": "Enable your system’s secure storage to save keys."
     },
     "loadFailed": "Could not load relay API keys.",
     "loading": "Loading relay API keys…",
     "localStorage": "These keys are stored on this computer.",
     "nav": {
-      "description": "Manage API keys for https://ai.kvax.top across all agents.",
+      "description": "Manage separate API profiles for your agents at https://ai.kvax.top.",
       "title": "Relay API Keys"
     },
     "providers": {
@@ -169,28 +174,14 @@
     "sidebar": {
       "configure": "Configure API key for ai.kvax.top"
     },
-    "slots": {
-      "activate": "Activate",
-      "activateFailed": "Could not activate this API key. Try again.",
-      "activated": "API key activated",
-      "active": "Active",
-      "delete": "Delete key",
-      "deleteDescription": "The saved key “{{label}}” will be removed.",
-      "deleteFailed": "Could not delete this API key. Try again.",
-      "deleteTitle": "Delete API key?",
-      "deleted": "API key deleted",
-      "edit": "Edit key"
-    },
     "status": {
       "noKey": "No key"
     },
     "test": {
-      "badgeFailed": "Test failed",
       "connected": "Connected",
       "connection": "Test connection",
       "failed": "Could not test this connection. Try again.",
       "httpError": "The relay returned HTTP {{status}}.",
-      "key": "Test key",
       "latency": "{{latency}} ms",
       "rejected": "The relay rejected the API key.",
       "timeout": "The relay request timed out.",
@@ -34229,7 +34220,7 @@
       },
       "relay": {
         "title": "Configure your ai.kvax.top API key",
-        "description": "Enter your relay API key once to power all supported agents automatically."
+        "description": "Add an API key for your selected agent. You can manage other agents and profiles later."
       }
     },
     "agents": {
@@ -34282,18 +34273,17 @@
       "requiresNode": "Install Node.js / npm first."
     },
     "relay": {
-      "routing": "Claude, Codex, Antigravity, Gemini, Grok, and OpenCode route through this relay using their official protocol paths.",
-      "configured": "API key configured",
-      "noActiveGlobal": "No active global key",
-      "configure": "Configure your Global API Key",
-      "replace": "Add or replace Global API Key",
+      "routing": "The API address is fixed. This key applies to the selected agent.",
+      "configured": "This agent has an active API key",
       "label": "Key label",
       "defaultLabel": "Default",
       "saveAndTest": "Save & Test Connection",
       "save": "Save Key",
-      "perChannel": "Configure per-channel keys",
       "saving": "Saving the API key…",
-      "testing": "Testing the connection…"
+      "testing": "Testing the connection…",
+      "addChannel": "Add another profile for this agent",
+      "configureChannel": "Configure an API key for this agent",
+      "manageProfiles": "Manage profiles"
     },
     "errors": {
       "preferences": "Could not save your agent preferences. Try again.",

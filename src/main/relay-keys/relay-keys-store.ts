@@ -1,17 +1,20 @@
 import { randomUUID } from 'node:crypto'
-import { readFile } from 'node:fs/promises'
+import { link, readFile, unlink } from 'node:fs/promises'
 import { homedir } from 'node:os'
-import { join } from 'node:path'
-import { z } from 'zod'
+import { dirname, join } from 'node:path'
 import {
   mapRelayProviderChannels,
-  RELAY_CHANNEL_IDS,
-  RELAY_PROVIDER_CHANNEL_IDS,
-  type RelayChannelId
+  type RelayProviderChannelId
 } from '../../shared/relay-keys/relay-endpoint-config'
 import type { UpsertRelayKeySlotInput } from '../../shared/relay-keys/relay-keys-types'
-import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
+import {
+  migrateRelayKeysState,
+  relayKeysStateSchema,
+  type RelayKeysStoredState,
+  type StoredRelayKeySlot
+} from '../../shared/relay-keys/relay-keys-state'
 import { getSecretStore } from '../../shared/secure-storage/secret-store'
+import { bestEffortFsyncDirectory } from '../../shared/secure-storage/secure-file-async-write'
 import {
   hardenCredentialFile,
   inCredentialFileOrder,
@@ -20,75 +23,40 @@ import {
 
 const ENVELOPE_PREFIX = 'kvax-relay-keys:v1:'
 
-const relayKeysStateSchema = lazyZodSchema(() =>
-  z.object({
-    version: z.literal(1),
-    globalActiveSlotId: z.string().nullable(),
-    channels: z.record(
-      z.enum(RELAY_PROVIDER_CHANNEL_IDS),
-      z.object({
-        mode: z.enum(['inherit-global', 'override']),
-        activeSlotId: z.string().nullable()
-      })
-    ),
-    slots: z.array(
-      z.object({
-        id: z.string().min(1),
-        channel: z.enum(RELAY_CHANNEL_IDS),
-        label: z.string().min(1),
-        apiKey: z.string().min(1),
-        defaultModel: z.string().min(1).optional(),
-        contextWindow: z.number().int().positive().max(10_000_000).optional(),
-        maxOutputTokens: z.number().int().positive().max(2_000_000).optional(),
-        reasoningEffort: z.enum(['low', 'medium', 'high', 'xhigh']).optional(),
-        note: z.string().max(200).optional(),
-        createdAt: z.number(),
-        updatedAt: z.number(),
-        lastTestedAt: z.number().optional(),
-        lastTestOk: z.boolean().optional(),
-        lastTestLatencyMs: z.number().optional(),
-        lastTestMessage: z.string().optional()
-      })
-    )
-  })
-)
+export { migrateRelayKeysState }
+export type { RelayKeysStoredState, StoredRelayKeySlot }
 
-export type RelayKeysStoredState = z.infer<typeof relayKeysStateSchema>
-export type StoredRelayKeySlot = RelayKeysStoredState['slots'][number]
-
-export function findSlot(state: RelayKeysStoredState, channel: RelayChannelId, id: string | null) {
+export function findSlot(
+  state: RelayKeysStoredState,
+  channel: RelayProviderChannelId,
+  id: string | null
+) {
   return state.slots.find((slot) => slot.channel === channel && slot.id === id)
 }
 
 export function getActiveSlotId(
   state: RelayKeysStoredState,
-  channel: RelayChannelId
+  channel: RelayProviderChannelId
 ): string | null {
-  return channel === 'global' ? state.globalActiveSlotId : state.channels[channel].activeSlotId
+  return state.channels[channel].activeSlotId
 }
 
 export function updateActiveSlot(
   state: RelayKeysStoredState,
-  channel: RelayChannelId,
+  channel: RelayProviderChannelId,
   id: string | null
 ): void {
-  if (channel === 'global') {
-    state.globalActiveSlotId = id
-  } else {
-    state.channels[channel].activeSlotId = id
-  }
+  state.channels[channel].activeSlotId = id
 }
 
-export function resolveEffectiveSlot(state: RelayKeysStoredState, channel: RelayChannelId) {
-  const source =
-    channel === 'global' || state.channels[channel].mode === 'inherit-global' ? 'global' : channel
-  return findSlot(state, source, getActiveSlotId(state, source))
+export function resolveEffectiveSlot(state: RelayKeysStoredState, channel: RelayProviderChannelId) {
+  return findSlot(state, channel, getActiveSlotId(state, channel))
 }
 
 export function saveRelayKeySlot(
   state: RelayKeysStoredState,
   input: UpsertRelayKeySlotInput
-): void {
+): string {
   const { id, channel, label, apiKey, activate } = input
   const index = state.slots.findIndex((entry) => entry.id === id && entry.channel === channel)
   const existing = state.slots[index]
@@ -121,7 +89,9 @@ export function saveRelayKeySlot(
     'contextWindow',
     'maxOutputTokens',
     'reasoningEffort',
-    'note'
+    'note',
+    'website',
+    'codexModels'
   ] as const
   for (const field of fields) {
     const value = input[field]
@@ -129,6 +99,13 @@ export function saveRelayKeySlot(
       delete slot[field]
     } else if (value !== undefined) {
       Object.assign(slot, { [field]: value })
+    }
+  }
+  if (channel === 'codex' && input.codexModels !== undefined) {
+    for (const field of ['defaultModel', 'contextWindow', 'reasoningEffort'] as const) {
+      if (input[field] === undefined) {
+        delete slot[field]
+      }
     }
   }
   if (existing) {
@@ -139,13 +116,14 @@ export function saveRelayKeySlot(
   if (activate) {
     updateActiveSlot(state, channel, slot.id)
   }
+  return slot.id
 }
 
 function createDefaultState(): RelayKeysStoredState {
   return {
-    version: 1,
-    globalActiveSlotId: null,
-    channels: mapRelayProviderChannels(() => ({ mode: 'inherit-global', activeSlotId: null })),
+    version: 2,
+    codexConfigAppliedRevision: null,
+    channels: mapRelayProviderChannels(() => ({ activeSlotId: null })),
     slots: []
   }
 }
@@ -169,7 +147,13 @@ async function readEnvelope(path: string, harden = false): Promise<string | null
   }
 }
 
-function decodeEnvelope(envelope: string): RelayKeysStoredState {
+type LoadedRelayKeysState = {
+  state: RelayKeysStoredState
+  migrated: boolean
+  legacyEnvelope?: string
+}
+
+function decodeEnvelope(envelope: string): LoadedRelayKeysState {
   const store = getSecretStore()
   if (!store.isEncryptionAvailable()) {
     throw new Error('Relay key storage encryption is unavailable')
@@ -179,14 +163,18 @@ function decodeEnvelope(envelope: string): RelayKeysStoredState {
   }
   try {
     const cipher = Buffer.from(envelope.slice(ENVELOPE_PREFIX.length), 'base64')
-    const state: unknown = JSON.parse(store.decryptString(cipher))
-    return relayKeysStateSchema.parse(state)
+    const decoded: unknown = JSON.parse(store.decryptString(cipher))
+    const current = relayKeysStateSchema.safeParse(decoded)
+    if (current.success) {
+      return { state: current.data, migrated: false }
+    }
+    return { state: migrateRelayKeysState(decoded), migrated: true, legacyEnvelope: envelope }
   } catch {
     throw new Error('Relay key file could not be decrypted or decoded')
   }
 }
 
-async function readState(path: string): Promise<RelayKeysStoredState> {
+async function readState(path: string): Promise<LoadedRelayKeysState> {
   const primaryEnvelope = await readEnvelope(path, true)
   if (primaryEnvelope !== null) {
     return decodeEnvelope(primaryEnvelope)
@@ -194,42 +182,75 @@ async function readState(path: string): Promise<RelayKeysStoredState> {
   // Legacy ~/.kvax-agent envelopes are bound to the old userData safeStorage key; ignore if undecryptable.
   const legacyEnvelope = await readEnvelope(join(homedir(), '.kvax-agent', 'kvax-relay-keys.enc'))
   if (legacyEnvelope === null) {
-    return createDefaultState()
+    return { state: createDefaultState(), migrated: false }
   }
   try {
-    return decodeEnvelope(legacyEnvelope)
+    return { ...decodeEnvelope(legacyEnvelope), migrated: true }
   } catch {
-    return createDefaultState()
+    return { state: createDefaultState(), migrated: false }
+  }
+}
+
+async function preserveLegacyEnvelope(path: string, envelope: string | undefined): Promise<void> {
+  if (envelope === undefined) {
+    return
+  }
+  const backupPath = `${path}.legacy-v1.bak`
+  const stagedPath = `${backupPath}.${randomUUID()}.tmp`
+  try {
+    await stageCredentialFile(stagedPath, envelope, { createDirectory: true, durable: true })
+    await link(stagedPath, backupPath)
+    await hardenCredentialFile(backupPath)
+    await bestEffortFsyncDirectory(dirname(path))
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'EEXIST') {
+      throw new Error('Legacy relay keys could not be backed up')
+    }
+  } finally {
+    await unlink(stagedPath).catch(() => {})
+  }
+}
+
+async function writeState(path: string, state: RelayKeysStoredState): Promise<void> {
+  const store = getSecretStore()
+  if (!store.isEncryptionAvailable()) {
+    throw new Error('Relay key storage encryption is unavailable')
+  }
+  try {
+    const encrypted = store.encryptString(JSON.stringify(state))
+    await stageCredentialFile(path, `${ENVELOPE_PREFIX}${encrypted.toString('base64')}`, {
+      createDirectory: true,
+      durable: true
+    })
+  } catch {
+    throw new Error('Relay key file could not be saved')
   }
 }
 
 export function readRelayKeysState(): Promise<RelayKeysStoredState> {
   const path = getRelayKeysPath()
-  return inCredentialFileOrder(path, () => readState(path))
+  return inCredentialFileOrder(path, async () => {
+    const loaded = await readState(path)
+    if (loaded.migrated) {
+      await preserveLegacyEnvelope(path, loaded.legacyEnvelope)
+      await writeState(path, loaded.state)
+    }
+    return loaded.state
+  })
 }
 
 export function updateRelayKeysState(
-  update: (state: RelayKeysStoredState) => boolean
+  update: (state: RelayKeysStoredState) => boolean | Promise<boolean>
 ): Promise<{ state: RelayKeysStoredState; changed: boolean }> {
   const path = getRelayKeysPath()
   return inCredentialFileOrder(path, async () => {
-    const state = await readState(path)
-    const changed = update(state)
-    if (changed) {
-      const store = getSecretStore()
-      if (!store.isEncryptionAvailable()) {
-        throw new Error('Relay key storage encryption is unavailable')
-      }
-      try {
-        const encrypted = store.encryptString(JSON.stringify(state))
-        await stageCredentialFile(path, `${ENVELOPE_PREFIX}${encrypted.toString('base64')}`, {
-          createDirectory: true,
-          durable: true
-        })
-      } catch {
-        throw new Error('Relay key file could not be saved')
-      }
+    const loaded = await readState(path)
+    const state = loaded.state
+    const changed = await update(state)
+    if (changed || loaded.migrated) {
+      await preserveLegacyEnvelope(path, loaded.legacyEnvelope)
+      await writeState(path, state)
     }
-    return { state, changed }
+    return { state, changed: changed || loaded.migrated }
   })
 }

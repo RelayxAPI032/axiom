@@ -93,8 +93,9 @@ export async function openCodexStructuredSession(
     assertCodexConnectionOpen(connection, sessionId)
   }
   current()
+  const startupRequestTimeoutMs = deps.requestTimeoutMs ?? DEFAULT_CODEX_REQUEST_TIMEOUT_MS
   await waitForPromiseWithSignal(
-    initializeCodexAppServerConnection(connection, null),
+    initializeCodexAppServerConnection(connection, startupRequestTimeoutMs),
     openInput.signal
   )
   current()
@@ -117,7 +118,7 @@ export async function openCodexStructuredSession(
     codexBotTools.openCodexThreadFitted(
       connection,
       { ...threadLaunch, commandEnv },
-      { timeoutMs: deps.requestTimeoutMs ?? null, signal: openInput.signal },
+      { timeoutMs: startupRequestTimeoutMs, signal: openInput.signal },
       log
     ),
     openInput.signal

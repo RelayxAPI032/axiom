@@ -155,7 +155,7 @@ export function KvaxSetupWizard({
                     )
                   : t(
                       'kvaxSetup.steps.relay.description',
-                      'Enter your relay API key once to power all supported agents automatically.'
+                      'Add an API key for your selected agent. You can manage other agents and profiles later.'
                     )}
               </DialogPrimitive.Description>
             </div>
@@ -184,6 +184,7 @@ export function KvaxSetupWizard({
                 savingKey={wizard.savingKey}
                 onSaveKey={wizard.handleSaveKey}
                 connectionTest={wizard.connectionTest}
+                channel={wizard.relayChannel}
                 relayState={wizard.relayState}
                 relayLoading={wizard.relayLoading}
                 onOpenFullKeySettings={wizard.handleOpenFullKeySettings}

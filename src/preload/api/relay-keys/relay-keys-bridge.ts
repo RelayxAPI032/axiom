@@ -8,8 +8,8 @@ export const relayKeysApi: RelayKeysApi = {
   deleteSlot: (slotId) => ipcRenderer.invoke('relayKeys:deleteSlot', slotId),
   setActiveSlot: (channel, slotId) =>
     ipcRenderer.invoke('relayKeys:setActiveSlot', channel, slotId),
-  setChannelMode: (channel, mode) => ipcRenderer.invoke('relayKeys:setChannelMode', channel, mode),
   testConnection: (input) => ipcRenderer.invoke('relayKeys:testConnection', input),
+  listModels: (input) => ipcRenderer.invoke('relayKeys:listModels', input),
   inspectLocalConfigs: () => ipcRenderer.invoke('relayKeys:inspectLocalConfigs'),
   importLocalKey: (input) => ipcRenderer.invoke('relayKeys:importLocalKey', input),
   onChanged: (callback) => {

@@ -1,24 +1,19 @@
 import type { TerminalAgent } from '../../../../shared/agent-status/identity/terminal-agent'
-import type { LocalAgentConfigSnapshot, RelayChannelId } from '../../../../shared/relay-keys'
+import type {
+  LocalAgentConfigSnapshot,
+  RelayProviderChannelId
+} from '../../../../shared/relay-keys'
 
 type RelayApiTab = {
-  id: 'global' | TerminalAgent
-  channel: RelayChannelId
-  agentId: TerminalAgent | null
+  id: TerminalAgent
+  channel: RelayProviderChannelId
+  agentId: TerminalAgent
   localInspectAgentId: LocalAgentConfigSnapshot['agentId'] | null
   labelKey: string
   fallbackLabel: string
 }
 
 export const RELAY_API_TABS = [
-  {
-    id: 'global',
-    channel: 'global',
-    agentId: null,
-    localInspectAgentId: null,
-    labelKey: 'relayApi.tabs.global',
-    fallbackLabel: 'Global'
-  },
   {
     id: 'claude',
     channel: 'claude',

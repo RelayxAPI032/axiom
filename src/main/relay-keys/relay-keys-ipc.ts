@@ -2,9 +2,8 @@ import { BrowserWindow, ipcMain } from 'electron'
 import type {
   ImportLocalKeyInput,
   RelayChannelId,
-  RelayChannelMode,
   RelayConnectionTestInput,
-  RelayProviderChannelId,
+  RelayModelListInput,
   UpsertRelayKeySlotInput
 } from '../../shared/relay-keys'
 import { getRelayKeysService } from './relay-keys-service'
@@ -21,13 +20,11 @@ export function registerRelayKeysHandlers(): void {
     (_event, channel: RelayChannelId, slotId: string | null) =>
       service.setActiveSlot(channel, slotId)
   )
-  ipcMain.handle(
-    'relayKeys:setChannelMode',
-    (_event, channel: RelayProviderChannelId, mode: RelayChannelMode) =>
-      service.setChannelMode(channel, mode)
-  )
   ipcMain.handle('relayKeys:testConnection', (_event, input: RelayConnectionTestInput) =>
     service.testConnection(input)
+  )
+  ipcMain.handle('relayKeys:listModels', (_event, input: RelayModelListInput) =>
+    service.listModels(input)
   )
   ipcMain.handle('relayKeys:inspectLocalConfigs', () => service.inspectLocalConfigs())
   ipcMain.handle('relayKeys:importLocalKey', (_event, input: ImportLocalKeyInput) =>

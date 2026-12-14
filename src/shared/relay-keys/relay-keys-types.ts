@@ -1,8 +1,25 @@
-import type { RelayChannelId, RelayProviderChannelId } from './relay-endpoint-config'
-
-export type RelayChannelMode = 'inherit-global' | 'override'
+import type { RelayProviderChannelId } from './relay-endpoint-config'
 
 export type RelayReasoningEffort = 'low' | 'medium' | 'high' | 'xhigh'
+export type RelayCodexReasoningLevel =
+  | 'none'
+  | 'minimal'
+  | 'low'
+  | 'medium'
+  | 'high'
+  | 'xhigh'
+  | 'max'
+
+export type RelayCodexModel = {
+  displayName: string
+  model: string
+  contextWindow: number
+  reasoningLevels: RelayCodexReasoningLevel[]
+  defaultReasoningLevel: RelayCodexReasoningLevel
+  fast: boolean
+  lite: boolean
+  toolMode: 'default' | 'direct' | 'code_mode_only'
+}
 
 export type RelaySlotConfigOverrides = {
   defaultModel?: string
@@ -10,11 +27,13 @@ export type RelaySlotConfigOverrides = {
   maxOutputTokens?: number
   reasoningEffort?: RelayReasoningEffort
   note?: string
+  website?: string
+  codexModels?: RelayCodexModel[]
 }
 
 export type RelayKeySlotPublic = RelaySlotConfigOverrides & {
   id: string
-  channel: RelayChannelId
+  channel: RelayProviderChannelId
   label: string
   maskedKey: string
   createdAt: number
@@ -29,10 +48,9 @@ export type RelayChannelPublicState = {
   channel: RelayProviderChannelId
   label: string
   description: string
-  mode: RelayChannelMode
   activeSlotId: string | null
   effectiveSlotId: string | null
-  effectiveSource: 'override' | 'global' | 'none'
+  effectiveSource: 'override' | 'none'
   effectiveMaskedKey: string | null
   hasEffectiveKey: boolean
   officialBaseUrl: string
@@ -47,14 +65,12 @@ export type RelayKeysPublicState = {
   brandName: string
   encryptionAvailable: boolean
   hasAnyKey: boolean
-  globalActiveSlotId: string | null
-  globalSlots: RelayKeySlotPublic[]
   channels: Record<RelayProviderChannelId, RelayChannelPublicState>
 }
 
 export type UpsertRelayKeySlotInput = {
   id?: string
-  channel: RelayChannelId
+  channel: RelayProviderChannelId
   label: string
   apiKey?: string
   activate?: boolean
@@ -63,6 +79,8 @@ export type UpsertRelayKeySlotInput = {
   maxOutputTokens?: number | null
   reasoningEffort?: RelayReasoningEffort | null
   note?: string | null
+  website?: string | null
+  codexModels?: RelayCodexModel[] | null
 }
 
 export type LocalAgentConfigSnapshot = {
@@ -86,12 +104,18 @@ export type LocalApiInspectionReport = {
 
 export type ImportLocalKeyInput = {
   agentId: LocalAgentConfigSnapshot['agentId']
-  targetChannel: RelayChannelId
+  targetChannel: RelayProviderChannelId
   label?: string
 }
 
 export type RelayConnectionTestInput = {
-  channel: RelayChannelId
+  channel: RelayProviderChannelId
+  slotId?: string
+  rawApiKey?: string
+}
+
+export type RelayModelListInput = {
+  channel: RelayProviderChannelId
   slotId?: string
   rawApiKey?: string
 }

@@ -12,6 +12,7 @@ import { getLocalAgentPreflightContext } from '@/runtime/hosts/preflight/local-p
 import { localAgentInventoryContextKey } from '@/runtime/hosts/preflight/local-preflight-context-key'
 import { useAppStore } from '@/store'
 import type { TuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent'
+import { resolveRelayChannelForAgent } from '../../../../../shared/relay-keys/relay-endpoint-config'
 import {
   ONBOARDING_FINAL_STEP,
   ONBOARDING_FLOW_VERSION
@@ -66,6 +67,7 @@ export function useKvaxSetupWizard(
     firstDetected?.id ??
     (configuredAgent && configuredAgent !== 'blank' ? configuredAgent : 'claude')
   const agentSurface = surfaceChoice ?? settings?.agentDefaultSurface ?? 'chat'
+  const relayChannel = resolveRelayChannelForAgent(selectedAgent)
   const busy = action !== null || connectionTest.pending
   const isDetecting = checkingAgents || detectingInStore
 
@@ -158,7 +160,7 @@ export function useKvaxSetupWizard(
     connectionTest.reset()
     try {
       const next = await window.api.relayKeys.upsertSlot({
-        channel: 'global',
+        channel: relayChannel,
         label: labelDraft.trim() || t('kvaxSetup.relay.defaultLabel', 'Default'),
         apiKey,
         activate: true
@@ -168,8 +170,8 @@ export function useKvaxSetupWizard(
       toast.success(t('relayKeys.dialog.saved', 'API key saved'))
       if (testAfterSave) {
         await connectionTest.run({
-          channel: 'global',
-          slotId: next.globalActiveSlotId ?? undefined
+          channel: relayChannel,
+          slotId: next.channels[relayChannel].activeSlotId ?? undefined
         })
       }
       return true
@@ -257,6 +259,7 @@ export function useKvaxSetupWizard(
     detectedSet,
     isDetecting,
     selectedAgent,
+    relayChannel,
     setAgentChoice,
     agentSurface,
     setSurfaceChoice,

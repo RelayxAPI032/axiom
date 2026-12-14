@@ -2,10 +2,16 @@
 
 - Run tests and agent-launched apps with `ORCA_BACKGROUND_LAUNCH=1`. Never show, focus or activate windows on the user's desktop; use CDP screenshots of hidden renderers.
 
+# Implementation and Review
+
+- GPT-6.1-Sol performs all file modifications, including code, documentation, configuration, and version updates. The coordinating agent copies or integrates its output and performs the final review.
+- Run all builds in GitHub Actions. Never build, package, rebuild native modules, or run commands with build lifecycle scripts locally.
+
 # Checks
 
-- Gate: `pnpm check:changed` runs format, lint, typecheck and the tests your change affects. Run it once when done. Never `--no-verify`.
-- **While iterating**: run only what you touched: `pnpm test <file.test.ts> --maxWorkers=2`, `pnpm tc:node|tc:web|tc:cli`, `pnpm exec oxlint <files>`, `pnpm exec oxfmt --write <files>`. Transitive tests and the full suite are CI's job ([details](.github/CONTRIBUTING.md#targeting-local-tests)).
+- Verify affected changes through the required GitHub Actions checks before marking the work verified. Run `pnpm check:changed` in GitHub Actions when needed because it can build workspace packages and must not run locally. Never use `--no-verify`, disable Git hooks, or bypass required checks.
+- **While iterating**, local source review and checks that do not build artifacts are allowed. Invoke installed tools directly, such as `node node_modules/oxlint/bin/oxlint <files>` and `node node_modules/oxfmt/bin/oxfmt --write <files>`. Never invoke `pnpm` locally, including `pnpm exec`, or install missing tools locally because package-manager startup can trigger installation and build scripts. Run build-dependent tests, typechecks, packaging, and runtime validation in GitHub Actions. This includes `pnpm test <file.test.ts> --maxWorkers=2`, whose wrapper builds dependencies. Keep checks scoped to affected files and projects. Transitive tests and the full suite are CI's job ([details](.github/CONTRIBUTING.md#targeting-local-tests)).
+- Keep existing Git hooks enabled. If a hook requires a local build, perform the operation in GitHub Actions instead of bypassing the hook.
 
 # Repo Rules
 
@@ -20,10 +26,10 @@ All UI work — layout, color, typography, spacing, component selection, UX beha
 - Always run tests and agent-launched apps in the background with `ORCA_BACKGROUND_LAUNCH=1`.
 - Never steal monitor focus or reveal test windows: no `show()`, `showInactive()`, `bringToFront()`, `app.focus()`, or OS activation. Use CDP screenshots of hidden renderers.
 - Keep native-focus and visible-window tests paused on the user's desktop; run them on an isolated display or CI.
-- Rebuild modified launch-policy code before running an app (stale build wrappers are not safe).
+- Rebuild modified launch-policy code in GitHub Actions before running an app (stale build wrappers are not safe). Do not rebuild it locally.
 - Use the `$electron` skill and Playwright CDP for rendered Orca UI checks. Do not use computer-use for Orca UI validation.
 - Rendered UI E2E checks need an explicit, reproducible viewport and state.
-- Screenshot presentational components without Electron: `pnpm fixtures:shot <id>` ([fixtures](docs/agents-md-refs/component-fixtures.md)).
+- Screenshot presentational components without Electron in GitHub Actions with `pnpm fixtures:shot <id>` ([fixtures](docs/agents-md-refs/component-fixtures.md)).
 - Screenshots/GIFs: dev build with seeded data, fixtures or mockups only; never real data.
 
 # Code Style

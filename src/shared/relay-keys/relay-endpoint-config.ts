@@ -13,10 +13,10 @@ export const RELAY_PROVIDER_CHANNEL_IDS = [
   'grok',
   'openai-compat'
 ] as const
-export const RELAY_CHANNEL_IDS = ['global', ...RELAY_PROVIDER_CHANNEL_IDS] as const
+export const RELAY_CHANNEL_IDS = RELAY_PROVIDER_CHANNEL_IDS
 
 export type RelayProviderChannelId = (typeof RELAY_PROVIDER_CHANNEL_IDS)[number]
-export type RelayChannelId = (typeof RELAY_CHANNEL_IDS)[number]
+export type RelayChannelId = RelayProviderChannelId
 
 export type RelayChannelEndpointSpec = {
   id: RelayProviderChannelId

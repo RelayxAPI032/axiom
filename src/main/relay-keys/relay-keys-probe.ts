@@ -2,17 +2,19 @@ import { z } from 'zod'
 import {
   RELAY_CHANNEL_ENDPOINTS,
   RELAY_CHANNEL_IDS,
-  RELAY_PROVIDER_CHANNEL_IDS,
-  normalizeRelayModelOverride,
   type ImportLocalKeyInput,
   type RelayChannelEndpointSpec,
   type RelayChannelId,
-  type RelayChannelMode,
   type RelayConnectionTestInput,
   type RelayConnectionTestResult,
-  type RelayProviderChannelId,
+  type RelayModelListInput,
   type UpsertRelayKeySlotInput
 } from '../../shared/relay-keys'
+import {
+  MAX_RELAY_MODELS,
+  relayModelNameSchema,
+  relaySlotConfigSchema
+} from '../../shared/relay-keys/relay-keys-validation'
 import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
 import {
   findSlot,
@@ -22,13 +24,12 @@ import {
 } from './relay-keys-store'
 
 const channelSchema = lazyZodSchema(() => z.enum(RELAY_CHANNEL_IDS))
-const providerChannelSchema = lazyZodSchema(() => z.enum(RELAY_PROVIDER_CHANNEL_IDS))
-const modeSchema = lazyZodSchema(() => z.enum(['inherit-global', 'override']))
 const slotIdSchema = lazyZodSchema(() => z.string().min(1))
 const apiKeySchema = lazyZodSchema(() =>
   z
     .string()
     .trim()
+    .max(8192)
     .regex(/^[!-~]+$/)
 )
 
@@ -39,15 +40,13 @@ const upsertSchema = lazyZodSchema(() =>
     label: z.string().trim().min(1),
     apiKey: apiKeySchema.optional(),
     activate: z.boolean().optional(),
-    defaultModel: z
-      .string()
-      .trim()
-      .refine((model) => model === '' || normalizeRelayModelOverride(model) !== undefined)
-      .nullish(),
-    contextWindow: z.number().int().positive().max(10_000_000).nullish(),
-    maxOutputTokens: z.number().int().positive().max(2_000_000).nullish(),
-    reasoningEffort: z.enum(['low', 'medium', 'high', 'xhigh']).nullish(),
-    note: z.string().trim().max(200).nullish()
+    defaultModel: z.union([relayModelNameSchema, z.literal('')]).nullish(),
+    contextWindow: relaySlotConfigSchema.shape.contextWindow.nullable(),
+    maxOutputTokens: relaySlotConfigSchema.shape.maxOutputTokens.nullable(),
+    reasoningEffort: relaySlotConfigSchema.shape.reasoningEffort.nullable(),
+    note: relaySlotConfigSchema.shape.note.nullable(),
+    website: z.union([relaySlotConfigSchema.shape.website, z.literal('')]).nullable(),
+    codexModels: relaySlotConfigSchema.shape.codexModels.nullable()
   })
 )
 
@@ -77,14 +76,6 @@ function parseInput<S extends z.ZodType>(schema: S, input: unknown, message: str
 
 export function parseRelayChannel(input: unknown): RelayChannelId {
   return parseInput(channelSchema, input, 'Invalid relay channel')
-}
-
-export function parseRelayProviderChannel(input: unknown): RelayProviderChannelId {
-  return parseInput(providerChannelSchema, input, 'Invalid relay provider channel')
-}
-
-export function parseRelayChannelMode(input: unknown): RelayChannelMode {
-  return parseInput(modeSchema, input, 'Invalid relay channel mode')
 }
 
 export function parseRelaySlotId(input: unknown): string {
@@ -178,7 +169,7 @@ export async function testRelayConnection(
     input,
     'Invalid relay connection test'
   )
-  const endpoint = RELAY_CHANNEL_ENDPOINTS[channel === 'global' ? 'codex' : channel]
+  const endpoint = RELAY_CHANNEL_ENDPOINTS[channel]
   if (slotId === undefined && rawApiKey !== undefined) {
     return probeRelay(endpoint, rawApiKey)
   }
@@ -208,4 +199,107 @@ export async function testRelayConnection(
     })
   }
   return result
+}
+
+export async function listRelayModels(input: RelayModelListInput): Promise<string[]> {
+  const { channel, slotId, rawApiKey } = parseInput(
+    testSchema,
+    input,
+    'Invalid relay model list request'
+  )
+  let apiKey = rawApiKey
+  if (slotId !== undefined || !apiKey) {
+    const state = await readRelayKeysState()
+    const slot =
+      slotId === undefined ? resolveEffectiveSlot(state, channel) : findSlot(state, channel, slotId)
+    if (!slot) {
+      throw new Error(
+        slotId === undefined
+          ? 'An API key is required to load models'
+          : 'Relay key slot was not found in this channel'
+      )
+    }
+    if (rawApiKey !== undefined && rawApiKey !== slot.apiKey) {
+      throw new Error('Use an unsaved API key without a slot ID')
+    }
+    apiKey = slot.apiKey
+  }
+  const endpoint = RELAY_CHANNEL_ENDPOINTS[channel]
+  const signal = AbortSignal.timeout(8000)
+  let response: Response
+  try {
+    response = await fetch(endpoint.probeUrl, {
+      method: 'GET',
+      headers: probeHeaders(endpoint.probeAuthStyle, apiKey),
+      redirect: 'manual',
+      signal
+    })
+  } catch {
+    throw new Error(signal.aborted ? 'The relay request timed out.' : 'Could not reach the relay.')
+  }
+  if (!response.ok) {
+    void response.body?.cancel().catch(() => {})
+    throw new Error(
+      response.status >= 300 && response.status < 400
+        ? 'The relay returned a redirect.'
+        : response.status === 401 || response.status === 403
+          ? 'The relay rejected the API key.'
+          : `The relay returned HTTP ${response.status}.`
+    )
+  }
+  const payload = await readModelListPayload(response, signal)
+  const entries =
+    typeof payload === 'object' && payload !== null && 'data' in payload
+      ? payload.data
+      : typeof payload === 'object' && payload !== null && 'models' in payload
+        ? payload.models
+        : null
+  if (!Array.isArray(entries) || entries.length > MAX_RELAY_MODELS) {
+    throw new Error('The relay returned an invalid model list.')
+  }
+  return [
+    ...new Set(
+      entries.flatMap((entry) => {
+        if (!entry || typeof entry !== 'object') {
+          return []
+        }
+        const id = 'id' in entry ? entry.id : 'name' in entry ? entry.name : null
+        const parsed = relayModelNameSchema.safeParse(id)
+        return parsed.success ? [parsed.data] : []
+      })
+    )
+  ].sort((left, right) => left.localeCompare(right))
+}
+
+async function readModelListPayload(response: Response, signal: AbortSignal): Promise<unknown> {
+  const maximumBytes = 1024 * 1024
+  const length = Number(response.headers.get('content-length'))
+  if (length > maximumBytes || !response.body) {
+    void response.body?.cancel().catch(() => {})
+    throw new Error('The relay returned an invalid model list.')
+  }
+  const reader = response.body.getReader()
+  const chunks: Uint8Array[] = []
+  let size = 0
+  try {
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) {
+        break
+      }
+      size += value.byteLength
+      if (size > maximumBytes) {
+        throw new Error('Model list exceeds the response limit')
+      }
+      chunks.push(value)
+    }
+    return JSON.parse(Buffer.concat(chunks, size).toString('utf8'))
+  } catch {
+    throw new Error(
+      signal.aborted ? 'The relay request timed out.' : 'The relay returned an invalid model list.'
+    )
+  } finally {
+    await reader.cancel().catch(() => {})
+    reader.releaseLock()
+  }
 }

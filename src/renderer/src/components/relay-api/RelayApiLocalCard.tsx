@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Download, Loader2, Monitor } from 'lucide-react'
-import { AgentIcon } from '@/components/agent/icons/AgentIcon'
 import { SettingsBadge } from '@/components/settings/form-controls/SettingsFormControls'
 import { Button } from '@/components/ui/button'
 import { useMountedRef } from '@/hooks/useMountedRef'
@@ -9,7 +8,7 @@ import type {
   LocalAgentConfigSnapshot,
   LocalApiInspectionReport
 } from '../../../../shared/relay-keys'
-import { RELAY_API_TABS, RELAY_TOKEN_FORMAT } from './relay-api-agents'
+import { RELAY_TOKEN_FORMAT } from './relay-api-agents'
 
 export function useRelayApiLocalScan() {
   const mounted = useMountedRef()
@@ -55,22 +54,18 @@ export function useRelayApiLocalScan() {
 
 export function RelayApiLocalCard({
   snapshot,
-  detectedAgents,
   checked,
   scanning,
   importing,
   canSave,
-  onImport,
-  onSelectAgent
+  onImport
 }: {
   snapshot?: LocalAgentConfigSnapshot
-  detectedAgents?: readonly LocalAgentConfigSnapshot[]
   checked: boolean
   scanning: boolean
   importing: boolean
   canSave: boolean
   onImport: () => void
-  onSelectAgent: (agentId: LocalAgentConfigSnapshot['agentId']) => void
 }): React.JSX.Element {
   const t = useTranslate()
   const configured = snapshot?.configured
@@ -99,7 +94,10 @@ export function RelayApiLocalCard({
             onClick={onImport}
           >
             {importing ? (
-              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+              <Loader2
+                className="size-4 animate-spin motion-reduce:animate-none"
+                aria-hidden="true"
+              />
             ) : (
               <Download className="size-4" aria-hidden="true" />
             )}
@@ -157,34 +155,9 @@ export function RelayApiLocalCard({
             ? t('relayApi.local.scanning', 'Scanning local configuration…')
             : !checked
               ? t('relayApi.local.pending', 'Run a scan to detect local configuration.')
-              : detectedAgents === undefined
-                ? t('relayApi.local.empty', 'No local configuration detected.')
-                : t('relayApi.local.summary', 'Agents with local configuration · {{count}}', {
-                    count: detectedAgents.length
-                  })}
+              : t('relayApi.local.empty', 'No local configuration detected.')}
         </p>
       )}
-      {detectedAgents?.length ? (
-        <div className="flex flex-wrap gap-1.5">
-          {detectedAgents.map((agent) => {
-            const tab = RELAY_API_TABS.find(({ id }) => id === agent.agentId)
-            return (
-              <button
-                key={agent.agentId}
-                type="button"
-                className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-border bg-muted/30 px-2.5 py-1.5 text-xs transition-colors outline-none hover:bg-accent/40 focus-visible:ring-2 focus-visible:ring-ring"
-                onClick={() => onSelectAgent(agent.agentId)}
-              >
-                <AgentIcon agent={agent.agentId} size={14} />
-                {tab ? t(tab.labelKey, tab.fallbackLabel) : agent.agentId}
-                {agent.maskedKey ? (
-                  <span className="font-mono text-muted-foreground">{agent.maskedKey}</span>
-                ) : null}
-              </button>
-            )
-          })}
-        </div>
-      ) : null}
     </section>
   )
 }

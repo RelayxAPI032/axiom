@@ -89,8 +89,6 @@ function createWebRelayKeysApi(): PreloadApi['relayKeys'] {
       brandName: RELAY_BRAND_NAME,
       encryptionAvailable: false,
       hasAnyKey: false,
-      globalActiveSlotId: null,
-      globalSlots: [],
       channels: mapRelayProviderChannels<RelayChannelPublicState>((channel) => {
         const { label, description, officialBaseUrl, officialPathSuffix, agentIds } =
           RELAY_CHANNEL_ENDPOINTS[channel]
@@ -98,7 +96,6 @@ function createWebRelayKeysApi(): PreloadApi['relayKeys'] {
           channel,
           label,
           description,
-          mode: 'inherit-global',
           activeSlotId: null,
           effectiveSlotId: null,
           effectiveSource: 'none',
@@ -114,8 +111,8 @@ function createWebRelayKeysApi(): PreloadApi['relayKeys'] {
     upsertSlot: unavailable,
     deleteSlot: unavailable,
     setActiveSlot: unavailable,
-    setChannelMode: unavailable,
     testConnection: unavailable,
+    listModels: unavailable,
     inspectLocalConfigs: unavailable,
     importLocalKey: unavailable,
     onChanged: () => () => {}

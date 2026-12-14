@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { Activity, Loader2, Pencil, Play, Trash2 } from 'lucide-react'
+import { Activity, Loader2, Pencil, Play, Square, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { AgentIcon } from '@/components/agent/icons/AgentIcon'
 import { SettingsBadge } from '@/components/settings/form-controls/SettingsFormControls'
@@ -72,11 +72,15 @@ export function RelayApiProfileCard({
   async function activate(): Promise<void> {
     setActivating(true)
     try {
-      await window.api.relayKeys.setActiveSlot(slot.channel, slot.id)
-      toast.success(t('relayApi.profile.activated', 'Profile activated'))
+      await window.api.relayKeys.setActiveSlot(slot.channel, active ? null : slot.id)
+      toast.success(
+        active
+          ? t('relayApi.profile.deactivated', 'Profile deactivated')
+          : t('relayApi.profile.activated', 'Profile activated')
+      )
     } catch {
       toast.error(
-        t('relayApi.profile.activateFailed', 'Could not activate the profile. Try again.')
+        t('relayApi.profile.switchFailed', 'Could not switch the active profile. Try again.')
       )
     } finally {
       if (mounted.current) {
@@ -87,12 +91,21 @@ export function RelayApiProfileCard({
 
   const lastOk = slot.lastTestOk
   const latency = slot.lastTestLatencyMs
+  const defaultModel = slot.defaultModel ?? slot.codexModels?.[0]?.model
+  const contextWindow = slot.contextWindow ?? slot.codexModels?.[0]?.contextWindow
+  const reasoningLabels = {
+    low: t('relayApi.editor.low', 'Low'),
+    medium: t('relayApi.editor.medium', 'Medium'),
+    high: t('relayApi.editor.high', 'High'),
+    xhigh: t('relayApi.editor.xhigh', 'Extra high')
+  }
 
   return (
     <article
+      data-current={active ? 'true' : undefined}
       className={cn(
         'flex flex-wrap items-start justify-between gap-3 rounded-lg border p-3',
-        active ? 'border-primary bg-accent/25' : 'border-border bg-card hover:bg-accent/15'
+        active ? 'border-border bg-accent' : 'border-border bg-card hover:bg-accent/40'
       )}
     >
       <div className="flex w-full min-w-0 items-start gap-3 sm:w-auto sm:flex-1">
@@ -102,16 +115,15 @@ export function RelayApiProfileCard({
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-1.5">
             <h4 className="min-w-0 text-sm font-medium wrap-anywhere">{slot.label}</h4>
-            <SettingsBadge tone="muted">{t('relayApi.locked', 'Locked')}</SettingsBadge>
-            {slot.defaultModel ? (
+            {defaultModel ? (
               <SettingsBadge tone="muted" className="max-w-full whitespace-normal wrap-anywhere">
-                {slot.defaultModel}
+                {defaultModel}
               </SettingsBadge>
             ) : null}
-            {slot.contextWindow !== undefined ? (
+            {contextWindow !== undefined ? (
               <SettingsBadge tone="muted">
                 {t('relayApi.profile.context', '{{tokens}} ctx', {
-                  tokens: RELAY_TOKEN_FORMAT.format(slot.contextWindow)
+                  tokens: RELAY_TOKEN_FORMAT.format(contextWindow)
                 })}
               </SettingsBadge>
             ) : null}
@@ -123,7 +135,7 @@ export function RelayApiProfileCard({
               </SettingsBadge>
             ) : null}
             {slot.reasoningEffort ? (
-              <SettingsBadge tone="muted">{slot.reasoningEffort}</SettingsBadge>
+              <SettingsBadge tone="muted">{reasoningLabels[slot.reasoningEffort]}</SettingsBadge>
             ) : null}
           </div>
           <p className="font-mono text-xs text-muted-foreground wrap-anywhere">
@@ -147,30 +159,41 @@ export function RelayApiProfileCard({
           ) : null}
         </span>
         {active ? (
-          <span className="inline-flex items-center gap-1.5 px-1 text-xs font-medium text-primary">
-            <span className="size-1.5 rounded-full bg-primary" aria-hidden="true" />
+          <span className="inline-flex items-center gap-1.5 px-1 text-xs font-medium text-foreground">
+            <span className="size-1.5 rounded-full bg-foreground" aria-hidden="true" />
             {t('relayApi.profile.active', 'In use')}
           </span>
-        ) : (
-          <ProfileAction
-            label={t('relayApi.profile.activate', 'Activate profile')}
-            onClick={() => void activate()}
-            disabled={activating}
-          >
-            {activating ? (
-              <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
-            ) : (
-              <Play className="size-3.5" aria-hidden="true" />
-            )}
-          </ProfileAction>
-        )}
+        ) : null}
+        <ProfileAction
+          label={
+            active
+              ? t('relayApi.profile.deactivate', 'Deactivate profile')
+              : t('relayApi.profile.activate', 'Activate profile')
+          }
+          onClick={() => void activate()}
+          disabled={activating || !canEdit}
+        >
+          {activating ? (
+            <Loader2
+              className="size-3.5 animate-spin motion-reduce:animate-none"
+              aria-hidden="true"
+            />
+          ) : active ? (
+            <Square className="size-3.5" aria-hidden="true" />
+          ) : (
+            <Play className="size-3.5" aria-hidden="true" />
+          )}
+        </ProfileAction>
         <ProfileAction
           label={t('relayApi.profile.test', 'Test connection')}
           onClick={() => void test.run({ channel: slot.channel, slotId: slot.id })}
           disabled={test.pending}
         >
           {test.pending ? (
-            <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+            <Loader2
+              className="size-3.5 animate-spin motion-reduce:animate-none"
+              aria-hidden="true"
+            />
           ) : (
             <Activity className="size-3.5" aria-hidden="true" />
           )}

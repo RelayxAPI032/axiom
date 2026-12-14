@@ -1,4 +1,3 @@
-import { Globe } from 'lucide-react'
 import { AgentIcon } from '@/components/agent/icons/AgentIcon'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -23,10 +22,7 @@ export function RelayApiAgentBar({
     >
       {RELAY_API_TABS.map((tab) => {
         const active = selected === tab.id
-        const configured =
-          tab.channel === 'global'
-            ? Boolean(state?.globalActiveSlotId)
-            : state?.channels[tab.channel].hasEffectiveKey
+        const configured = state?.channels[tab.channel].hasEffectiveKey
         const status =
           state &&
           (configured
@@ -45,11 +41,7 @@ export function RelayApiAgentBar({
                 : 'border-transparent text-muted-foreground hover:bg-muted/60 hover:text-foreground'
             )}
           >
-            {tab.agentId ? (
-              <AgentIcon agent={tab.agentId} size={16} />
-            ) : (
-              <Globe className="size-4" aria-hidden="true" />
-            )}
+            <AgentIcon agent={tab.agentId} size={16} />
             {t(tab.labelKey, tab.fallbackLabel)}
             <span
               aria-hidden="true"

@@ -98,6 +98,7 @@ export async function openCodexThread(
     permissionPolicy?: CodexStructuredPermissionPolicy
     /** Avoid a duplicate base prompt caused by switching models on the first turn. */
     model?: string
+    effort?: string
     threadConfig?: Record<string, unknown>
     commandEnv?: Record<string, string>
     developerInstructions?: string
@@ -109,7 +110,11 @@ export async function openCodexThread(
   signal?: AbortSignal
 ): Promise<CodexOpenedThread> {
   const resumeThreadId = launch.resumeThreadId
-  const config = { ...launch.threadConfig, ...shellEnvironmentSetConfig(launch.commandEnv) }
+  const config = {
+    ...launch.threadConfig,
+    ...shellEnvironmentSetConfig(launch.commandEnv),
+    ...(launch.effort ? { model_reasoning_effort: launch.effort } : {})
+  }
   const threadSettings = {
     cwd: launch.cwd,
     ...launch.permissionPolicy,
@@ -139,7 +144,7 @@ export async function openCodexThread(
   if (!resumeThreadId) {
     opened = await startThread()
   } else {
-    // The resumed thread keeps its model and effort.
+    // A resumed thread keeps its model and effort until the next turn.
     const resumeParams = {
       threadId: resumeThreadId,
       ...threadSettings

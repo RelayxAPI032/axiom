@@ -2,6 +2,7 @@ import { deliverHostMcpServers } from '../../../mcp-servers/session-host-mcp-del
 import { codexPooledRunOf } from '../../app-server/shared-servers/codex-shared-server-kept-runs'
 import { pinProviderRelayFront } from '../../../provider-relay/provider-relay-front-pins'
 import { CODEX_RELAY_PROVIDER_ID } from '../../../relay-keys/relay-managed-cli-configs'
+import { RELAY_CHANNEL_ENDPOINTS } from '../../../../shared/relay-keys/relay-endpoint-config'
 import { agentOwnMcpServerNames } from '../../../mcp-servers/agent-own-mcp-server-names'
 import { withSessionMcpToolsEnv } from '../../../mcp-servers/session-mcp-tools'
 import { pathEnvRelativeTo } from '../../../../shared/shell/command-resolution/node-cli-command-resolution'
@@ -164,6 +165,7 @@ export function codexStructuredLaunchPart(
     const resumeThreadId = head?.handle.nativeId ?? null
     // Match the first turn's model to avoid duplicate prompt injection on a model switch.
     const model = record.options?.model
+    const effort = record.options?.effort
     const visuals = await basis.visuals()
     const launchDirectory = await basis.launchDirectory()
     const selectedHome = relayLaunch.managedCodexHome
@@ -246,6 +248,7 @@ export function codexStructuredLaunchPart(
           ? {}
           : { permissionPolicy: codexStructuredPermissionPolicy(basis.permissionMode ?? 'ask') }),
         ...(model ? { model } : {}),
+        ...(effort ? { effort } : {}),
         ...(developerInstructions ? { developerInstructions } : {}),
         ...(visuals ? { visuals } : {}),
         // Refused even empty: a project linked later must then reach it as a list with paths.
@@ -259,7 +262,14 @@ export function codexStructuredLaunchPart(
             }
           : {}),
         ...(relayLaunch.managedCodexHome
-          ? { threadConfig: { ...threadConfig, model_provider: CODEX_RELAY_PROVIDER_ID } }
+          ? {
+              threadConfig: {
+                ...threadConfig,
+                model_provider: CODEX_RELAY_PROVIDER_ID,
+                [`model_providers.${CODEX_RELAY_PROVIDER_ID}.base_url`]:
+                  RELAY_CHANNEL_ENDPOINTS.codex.officialBaseUrl
+              }
+            }
           : threadConfig
             ? { threadConfig }
             : {}),

@@ -49,7 +49,7 @@ export function buildCapabilitySettingsSections(
       title: t('relayKeys.nav.title', 'Relay API Keys'),
       description: t(
         'relayKeys.nav.description',
-        'Manage API keys for https://ai.kvax.top across all agents.'
+        'Manage separate API profiles for your agents at https://ai.kvax.top.'
       ),
       icon: KeyRound,
       searchEntries: getRelayKeysPaneSearchEntries(t),

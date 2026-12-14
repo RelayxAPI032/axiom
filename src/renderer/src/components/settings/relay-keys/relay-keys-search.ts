@@ -19,12 +19,12 @@ export function getRelayKeysPaneSearchEntries(t: Translate): SettingsSearchEntry
       title: t('relayKeys.nav.title', 'Relay API Keys'),
       description: t(
         'relayKeys.nav.description',
-        'Manage API keys for https://ai.kvax.top across all agents.'
+        'Manage separate API profiles for your agents at https://ai.kvax.top.'
       ),
       keywords: ['API Key', 'Relay', 'ai.kvax.top', 'CC-Switch']
     },
     {
-      title: t('relayKeys.channels.title', 'Channel API keys'),
+      title: t('relayApi.profile.title', 'Profiles'),
       keywords: Object.values(getRelayChannelLabels(t))
     }
   ]

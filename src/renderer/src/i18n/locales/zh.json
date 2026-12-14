@@ -5,22 +5,9 @@
       "scan": "重新读取本机",
       "wizard": "安装引导"
     },
-    "dialog": {
-      "lockedHelp": "服务地址已锁定为 RelayX API（https://ai.kvax.top）。可在此管理密钥和模型设置。",
-      "numberError": "请输入正整数。",
-      "save": "保存配置",
-      "saveFailed": "无法保存配置，请重试。",
-      "saved": "配置已保存"
-    },
     "fields": {
       "apiKey": "API 密钥",
-      "baseUrl": "基础地址",
-      "context": "上下文窗口",
-      "label": "配置名称",
-      "model": "默认模型",
-      "note": "备注",
-      "output": "最大输出令牌数",
-      "reasoning": "推理强度"
+      "baseUrl": "基础地址"
     },
     "local": {
       "detected": "本机配置",
@@ -33,13 +20,10 @@
       "relay": "已指向 RelayX",
       "scanFailed": "无法读取本机配置，请重试。",
       "scanning": "正在读取本机配置…",
-      "summary": "本机检测到 {{count}} 个工具的配置。",
       "title": "本机配置"
     },
-    "locked": "已锁定",
     "profile": {
       "activate": "启用配置",
-      "activateFailed": "无法启用配置，请重试。",
       "activated": "配置已启用",
       "active": "使用中",
       "connected": "已连通",
@@ -53,32 +37,21 @@
       "output": "{{tokens}} 输出",
       "test": "测试连接",
       "testFailed": "连接失败",
-      "title": "已保存的配置"
+      "title": "已保存的配置",
+      "deactivate": "停用配置",
+      "deactivated": "配置已停用",
+      "switchFailed": "无法切换当前配置，请重试。",
+      "deleted": "配置已删除",
+      "deleteTitle": "删除配置？",
+      "deleteDescription": "将删除已保存的配置「{{label}}」。",
+      "deleteFailed": "无法删除配置，请重试。"
     },
     "rail": {
       "label": "API 管理"
     },
-    "reasoning": {
-      "default": "默认",
-      "high": "高",
-      "low": "低",
-      "medium": "中",
-      "xhigh": "极高"
-    },
     "restart": {
       "agent": "切换密钥或模型上下文后，已打开的 {{agent}} 会话仍沿用旧配置。新开聊天或终端标签后生效。",
-      "dismiss": "关闭提示",
-      "global": "切换密钥或模型上下文后，已打开的会话仍沿用旧配置。新开聊天或终端标签后生效。"
-    },
-    "routing": {
-      "dedicated": "独立配置",
-      "failed": "无法切换配置模式，请重试。",
-      "global": "跟随全局",
-      "inherited": "全局配置",
-      "label": "配置模式",
-      "noGlobal": "当前没有启用的全局配置。",
-      "savedDedicated": "切换到独立配置可查看已保存的配置。",
-      "viewGlobal": "查看全局配置"
+      "dismiss": "关闭提示"
     },
     "tabs": {
       "antigravity": "Antigravity",
@@ -88,7 +61,6 @@
       "copilot": "Copilot CLI",
       "dsh": "DeepSeek Harness",
       "gemini": "Gemini CLI",
-      "global": "全局",
       "grok": "Grok",
       "label": "工具配置",
       "minimax": "MiniMax Code",
@@ -96,66 +68,99 @@
       "opencode": "OpenCode",
       "pi": "Pi",
       "unconfigured": "无可用密钥"
+    },
+    "editor": {
+      "back": "返回配置列表",
+      "editTitle": "编辑 {{name}}",
+      "addTitle": "添加 API 配置",
+      "activeNotice": "此配置正在使用中。保存后会更新配置，重新开启 {{agent}} 会话以应用更改。",
+      "profileNotice": "为 {{agent}} 添加配置。保存后可在 API 配置列表中选择使用。",
+      "name": "名称",
+      "nameRequired": "请输入配置名称。",
+      "note": "备注",
+      "notePlaceholder": "例如，公司专用配置或个人配置",
+      "website": "官网链接",
+      "websiteHelp": "仅用于记录官网，不会改变 API 请求地址。",
+      "websiteError": "请输入有效的 HTTP 或 HTTPS 链接。",
+      "apiKey": "API 密钥",
+      "copy": "复制",
+      "copied": "已复制 API 密钥",
+      "copyFailed": "无法复制 API 密钥。",
+      "hideKey": "隐藏 API 密钥",
+      "showKey": "显示 API 密钥",
+      "keyPlaceholder": "输入 API 密钥",
+      "keepKey": "留空可保留已保存的密钥。显示和复制仅用于本次输入的新密钥。",
+      "keyHelp": "API 密钥使用系统安全存储进行加密。",
+      "invalidKey": "请使用不含空格的可打印 ASCII 字符。",
+      "keyRequired": "请输入 API 密钥。",
+      "requestAddress": "API 请求地址",
+      "addressHelp": "API 请求统一使用此地址，可配置密钥和模型。",
+      "testConnection": "测试连接",
+      "modelList": "模型列表",
+      "modelsHelp": "第一个模型为默认模型，修改列表后请重新启动 Codex。",
+      "fetchModels": "获取模型列表",
+      "addModel": "手动添加",
+      "modelsFetched": "接口返回了 {{count}} 个模型，已保留现有模型配置。",
+      "noModelsReturned": "接口未返回模型，可手动添加。",
+      "fetchModelsFailed": "无法获取模型。请检查密钥后重试，或手动添加模型。",
+      "modelsEmpty": "获取可用模型，或手动添加第一个模型。",
+      "modelSettings": "模型设置",
+      "defaultModel": "默认模型",
+      "contextWindow": "上下文窗口",
+      "maxOutput": "最大输出令牌数",
+      "numberError": "请输入正整数。",
+      "reasoningEffort": "推理强度",
+      "default": "默认",
+      "none": "无",
+      "minimal": "极低",
+      "low": "低",
+      "medium": "中",
+      "high": "高",
+      "xhigh": "极高",
+      "max": "最高",
+      "saveFailed": "无法保存配置，请重试。",
+      "saved": "配置已保存",
+      "cancel": "取消",
+      "save": "保存",
+      "unnamedModel": "未命名模型",
+      "enabled": "开启",
+      "disabled": "关闭",
+      "reorderModel": "调整 {{model}} 的顺序",
+      "displayName": "菜单显示名",
+      "displayNamePlaceholder": "显示在模型菜单中的名称",
+      "requestModel": "实际请求模型",
+      "reasoningLevels": "推理等级",
+      "notSet": "未设置",
+      "reasoningHelp": "选择此模型支持的推理等级。",
+      "fast": "Fast",
+      "lite": "Lite",
+      "toolMode": "工具模式",
+      "direct": "直接调用",
+      "codeOnly": "仅代码模式",
+      "defaultEffort": "默认推理等级",
+      "modelError": "请输入模型名称，并将上下文窗口设为 1 至 10,000,000。",
+      "deleteModel": "删除 {{model}}"
     }
   },
   "relayKeys": {
-    "channels": {
-      "add": "添加渠道密钥",
-      "channelKey": "渠道密钥",
-      "configured": "已配置密钥",
-      "empty": "尚未保存渠道密钥",
-      "followDescription": "此渠道使用当前启用的全局密钥。",
-      "followGlobal": "跟随全局",
-      "inheritedKey": "继承的密钥",
-      "keySource": "密钥来源",
-      "modeFailed": "无法更改密钥来源，请重试。",
-      "noInheritedKey": "请启用一个全局密钥，或切换到渠道密钥。",
-      "officialEndpoint": "官方协议端点",
-      "overrideDescription": "为此渠道使用独立密钥。",
-      "saved": "已保存的渠道密钥",
-      "title": "渠道 API 密钥"
-    },
     "desktopOnly": "请在 Axiom 桌面应用中管理中转 API 密钥。",
     "dialog": {
-      "addDescription": "为固定的中转服务保存密钥。",
-      "addTitle": "添加 API 密钥",
       "cancel": "取消",
-      "editDescription": "修改名称或替换已保存的密钥。",
-      "editTitle": "编辑 API 密钥",
       "hideKey": "隐藏 API 密钥",
-      "keepKey": "留空以保留原密钥",
       "key": "API 密钥",
-      "keyInvalid": "请输入不含空格的可打印 ASCII 字符。",
-      "keyRequired": "请输入 API 密钥。",
-      "label": "名称",
-      "labelRequired": "请输入名称。",
-      "save": "保存密钥",
       "saveFailed": "无法保存此 API 密钥，请重试。",
       "saved": "API 密钥已保存",
-      "setActive": "设为当前密钥",
       "showKey": "显示 API 密钥"
     },
     "endpoint": {
-      "description": "中转域名固定，各渠道使用对应的官方协议路径。",
-      "encryption": "密钥存储加密",
-      "encryptionHint": "请启用系统的安全存储以保存密钥。",
-      "encryptionUnavailable": "不可用",
-      "locked": "已锁定",
-      "secureStorage": "DPAPI / SafeStorage",
-      "title": "固定中转端点"
-    },
-    "global": {
-      "add": "添加全局密钥",
-      "description": "选择「跟随全局」的渠道会使用当前启用的全局密钥。",
-      "empty": "尚未保存全局密钥",
-      "title": "全局 API 密钥"
+      "encryptionHint": "请启用系统的安全存储以保存密钥。"
     },
     "loadFailed": "无法加载中转 API 密钥。",
     "loading": "正在加载中转 API 密钥…",
     "localStorage": "这些密钥存储在当前电脑上。",
     "nav": {
       "title": "中转 API 密钥",
-      "description": "管理所有智能体用于 https://ai.kvax.top 的 API 密钥。"
+      "description": "管理各工具用于 https://ai.kvax.top 的独立 API 配置。"
     },
     "providers": {
       "antigravity": "Antigravity",
@@ -169,28 +174,14 @@
     "sidebar": {
       "configure": "为 ai.kvax.top 配置 API 密钥"
     },
-    "slots": {
-      "activate": "启用",
-      "activated": "API 密钥已启用",
-      "activateFailed": "无法启用此 API 密钥，请重试。",
-      "active": "当前使用",
-      "delete": "删除密钥",
-      "deleted": "API 密钥已删除",
-      "deleteDescription": "将删除已保存的密钥「{{label}}」。",
-      "deleteFailed": "无法删除此 API 密钥，请重试。",
-      "deleteTitle": "删除 API 密钥？",
-      "edit": "编辑密钥"
-    },
     "status": {
       "noKey": "未配置密钥"
     },
     "test": {
-      "badgeFailed": "测试失败",
       "connected": "已连接",
       "connection": "测试连接",
       "failed": "无法测试此连接，请重试。",
       "httpError": "中转服务返回了 HTTP {{status}}。",
-      "key": "测试密钥",
       "latency": "{{latency}} 毫秒",
       "rejected": "中转服务拒绝了此 API 密钥。",
       "timeout": "中转请求超时。",
@@ -32008,7 +31999,7 @@
       },
       "relay": {
         "title": "配置 ai.kvax.top API 密钥",
-        "description": "配置一次中转 API 密钥，即可供所有受支持的代理使用。"
+        "description": "为所选工具添加 API 密钥，其他工具和配置可稍后管理。"
       }
     },
     "agents": {
@@ -32061,18 +32052,17 @@
       "requiresNode": "请先安装 Node.js / npm。"
     },
     "relay": {
-      "routing": "Claude、Codex、Antigravity、Gemini、Grok 和 OpenCode 通过此中转服务连接，并使用各自的官方协议路径。",
-      "configured": "已配置 API 密钥",
-      "noActiveGlobal": "没有启用的全局密钥",
-      "configure": "配置全局 API 密钥",
-      "replace": "添加或替换全局 API 密钥",
+      "routing": "API 请求地址固定，此密钥用于所选工具。",
+      "configured": "此工具已启用 API 密钥",
       "label": "密钥标签",
       "defaultLabel": "默认",
       "saveAndTest": "保存并测试连接",
       "save": "保存密钥",
-      "perChannel": "配置各通道的密钥",
       "saving": "正在保存 API 密钥…",
-      "testing": "正在测试连接…"
+      "testing": "正在测试连接…",
+      "addChannel": "为此工具添加配置",
+      "configureChannel": "为此工具配置 API 密钥",
+      "manageProfiles": "管理配置"
     },
     "errors": {
       "preferences": "无法保存代理偏好设置。请重试。",

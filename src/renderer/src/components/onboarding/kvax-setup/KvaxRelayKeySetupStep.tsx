@@ -1,14 +1,17 @@
 import { useState } from 'react'
-import { CheckCircle2, Eye, EyeOff, Loader2, Lock } from 'lucide-react'
-import { SettingsBadge } from '@/components/settings/form-controls/SettingsFormControls'
+import { CheckCircle2, Eye, EyeOff, Link2, Loader2 } from 'lucide-react'
 import { RelayConnectionFeedback } from '@/components/settings/relay-keys/RelayConnectionFeedback'
 import type { useRelayConnectionTest } from '@/components/settings/relay-keys/use-relay-connection-test'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useTranslate } from '@/i18n/use-translate'
-import { LOCKED_RELAY_ORIGIN, type RelayKeysPublicState } from '../../../../../shared/relay-keys'
-import { KVAX_SETUP_AGENTS } from './kvax-agent-install-catalog'
+import {
+  LOCKED_RELAY_ORIGIN,
+  RELAY_CHANNEL_ENDPOINTS,
+  type RelayKeysPublicState,
+  type RelayProviderChannelId
+} from '../../../../../shared/relay-keys'
 
 type KvaxRelayKeySetupStepProps = {
   apiKeyDraft: string
@@ -18,12 +21,11 @@ type KvaxRelayKeySetupStepProps = {
   savingKey: boolean
   onSaveKey: (options: { testAfterSave: boolean }) => Promise<boolean>
   connectionTest: ReturnType<typeof useRelayConnectionTest>
+  channel: RelayProviderChannelId
   relayState: RelayKeysPublicState | null
   relayLoading: boolean
   onOpenFullKeySettings: () => void
 }
-
-const PROTOCOL_PATHS = [...new Set(KVAX_SETUP_AGENTS.map((agent) => agent.protocolLabel))]
 
 export function KvaxRelayKeySetupStep({
   apiKeyDraft,
@@ -33,6 +35,7 @@ export function KvaxRelayKeySetupStep({
   savingKey,
   onSaveKey,
   connectionTest,
+  channel,
   relayState,
   relayLoading,
   onOpenFullKeySettings
@@ -40,9 +43,8 @@ export function KvaxRelayKeySetupStep({
   const t = useTranslate()
   const [showKey, setShowKey] = useState(false)
   const [testingActiveKey, setTestingActiveKey] = useState(false)
-  const activeGlobal = relayState?.globalSlots.find(
-    (slot) => slot.id === relayState.globalActiveSlotId
-  )
+  const agentChannel = relayState?.channels[channel]
+  const activeSlot = agentChannel?.slots.find((slot) => slot.id === agentChannel.activeSlotId)
   const encryptionUnavailable = relayState?.encryptionAvailable === false
   const keyActionsDisabled =
     savingKey ||
@@ -55,24 +57,21 @@ export function KvaxRelayKeySetupStep({
     <div className="space-y-4">
       <div className="space-y-2 rounded-lg border border-border bg-muted/30 p-4">
         <div className="flex flex-wrap items-center gap-2">
-          <Lock className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+          <Link2 className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
           <span className="wrap-anywhere font-mono text-sm font-medium text-foreground">
             {LOCKED_RELAY_ORIGIN}
           </span>
-          <SettingsBadge>{t('relayKeys.endpoint.locked', 'Locked')}</SettingsBadge>
         </div>
         <p className="text-sm text-muted-foreground">
           {t(
             'kvaxSetup.relay.routing',
-            'Claude, Codex, Antigravity, Gemini, Grok, and OpenCode route through this relay using their official protocol paths.'
+            'The API address is fixed. This key applies to the selected agent.'
           )}
         </p>
         <div className="flex flex-wrap gap-x-3 gap-y-1 font-mono text-xs text-muted-foreground">
-          {PROTOCOL_PATHS.map((path) => (
-            <span key={path} className="wrap-anywhere">
-              {path}
-            </span>
-          ))}
+          <span className="wrap-anywhere">
+            {RELAY_CHANNEL_ENDPOINTS[channel].officialPathSuffix}
+          </span>
         </div>
       </div>
 
@@ -87,32 +86,26 @@ export function KvaxRelayKeySetupStep({
         </p>
       ) : null}
 
-      {relayState?.hasAnyKey ? (
+      {activeSlot ? (
         <div className="flex flex-wrap items-start justify-between gap-3 rounded-lg border border-border bg-card p-4">
           <div className="min-w-0 space-y-1">
             <div className="flex items-center gap-2 text-sm font-medium text-foreground">
               <CheckCircle2 className="size-4 shrink-0 text-status-success" aria-hidden="true" />
-              {t('kvaxSetup.relay.configured', 'API key configured')}
+              {t('kvaxSetup.relay.configured', 'This agent has an active API key')}
             </div>
-            {activeGlobal ? (
-              <p className="wrap-anywhere font-mono text-xs text-muted-foreground">
-                {activeGlobal.label} · {activeGlobal.maskedKey}
-              </p>
-            ) : (
-              <p className="text-xs text-muted-foreground">
-                {t('kvaxSetup.relay.noActiveGlobal', 'No active global key')}
-              </p>
-            )}
+            <p className="wrap-anywhere font-mono text-xs text-muted-foreground">
+              {activeSlot.label} · {activeSlot.maskedKey}
+            </p>
           </div>
           <div className="min-w-0 space-y-1.5 sm:text-right">
             <Button
               type="button"
               variant="outline"
               size="sm"
-              disabled={savingKey || connectionTest.pending || !activeGlobal}
+              disabled={savingKey || connectionTest.pending || !activeSlot}
               onClick={() => {
                 setTestingActiveKey(true)
-                void connectionTest.run({ channel: 'global' })
+                void connectionTest.run({ channel })
               }}
             >
               {testingActiveKey && connectionTest.pending ? (
@@ -135,9 +128,9 @@ export function KvaxRelayKeySetupStep({
 
       <div className="space-y-4 rounded-lg border border-border bg-card p-4">
         <h2 className="text-sm font-medium text-foreground">
-          {relayState?.globalSlots.length
-            ? t('kvaxSetup.relay.replace', 'Add or replace Global API Key')
-            : t('kvaxSetup.relay.configure', 'Configure your Global API Key')}
+          {agentChannel?.slots.length
+            ? t('kvaxSetup.relay.addChannel', 'Add another profile for this agent')
+            : t('kvaxSetup.relay.configureChannel', 'Configure an API key for this agent')}
         </h2>
         {encryptionUnavailable ? (
           <p role="alert" className="text-xs text-destructive">
@@ -219,7 +212,7 @@ export function KvaxRelayKeySetupStep({
             disabled={savingKey || connectionTest.pending}
             onClick={onOpenFullKeySettings}
           >
-            {t('kvaxSetup.relay.perChannel', 'Configure per-channel keys')}
+            {t('kvaxSetup.relay.manageProfiles', 'Manage profiles')}
           </Button>
         </div>
         {savingKey || (connectionTest.pending && !testingActiveKey) ? (

@@ -1,13 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import {
-  RELAY_BRAND_NAME,
-  RELAY_CHANNEL_ENDPOINTS,
-  buildRelayEnvForAgent,
-  normalizeRelayModelOverride,
-  type RelaySlotConfigOverrides
-} from '../../shared/relay-keys'
+import { buildRelayEnvForAgent, type RelaySlotConfigOverrides } from '../../shared/relay-keys'
 import { inCredentialFileOrder, stageCredentialFile } from '../credentials/credential-file-io'
 
 export const CODEX_RELAY_PROVIDER_ID = 'relayx_api'
@@ -25,41 +19,6 @@ async function readManagedFile(path: string): Promise<string | null> {
     }
     throw error
   }
-}
-
-export async function ensureManagedCodexRelayConfig(
-  apiKey: string | null,
-  overrides?: RelaySlotConfigOverrides
-): Promise<{ codexHome: string; env: Record<string, string> }> {
-  const codexHome = managedDir('codex-home')
-  const path = join(codexHome, 'config.toml')
-  const { reasoningEffort, contextWindow } = overrides ?? {}
-  const defaultModel = normalizeRelayModelOverride(overrides?.defaultModel)
-  const settings = [`model_provider = "${CODEX_RELAY_PROVIDER_ID}"`]
-  if (defaultModel) {
-    settings.push(`model = ${JSON.stringify(defaultModel)}`)
-  }
-  if (reasoningEffort) {
-    settings.push(`model_reasoning_effort = ${JSON.stringify(reasoningEffort)}`)
-  }
-  if (contextWindow) {
-    settings.push(`model_context_window = ${Math.trunc(contextWindow)}`)
-  }
-  const config = `${settings.join('\n')}
-
-[model_providers.${CODEX_RELAY_PROVIDER_ID}]
-name = "${RELAY_BRAND_NAME}"
-base_url = "${RELAY_CHANNEL_ENDPOINTS.codex.officialBaseUrl}"
-wire_api = "responses"
-requires_openai_auth = false
-env_key = "OPENAI_API_KEY"
-`
-  await inCredentialFileOrder(path, async () => {
-    if ((await readManagedFile(path)) !== config) {
-      await stageCredentialFile(path, config, { createDirectory: true, durable: true })
-    }
-  })
-  return { codexHome, env: { CODEX_HOME: codexHome, ...buildRelayEnvForAgent('codex', apiKey) } }
 }
 
 export async function ensureManagedAntigravityRelayConfig(

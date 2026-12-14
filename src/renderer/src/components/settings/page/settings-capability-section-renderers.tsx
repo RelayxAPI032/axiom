@@ -30,7 +30,7 @@ export function renderRelayKeysSettingsSection(
       title={t('relayKeys.nav.title', 'Relay API Keys')}
       description={t(
         'relayKeys.nav.description',
-        'Manage API keys for https://ai.kvax.top across all agents.'
+        'Manage separate API profiles for your agents at https://ai.kvax.top.'
       )}
       searchEntries={navigation.getSectionSearchEntries('relay-keys')}
     >
