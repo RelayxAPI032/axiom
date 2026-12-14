@@ -10,6 +10,8 @@ import {
 } from '../../shared/relay-keys'
 import { inCredentialFileOrder, stageCredentialFile } from '../credentials/credential-file-io'
 
+export const CODEX_RELAY_PROVIDER_ID = 'relayx_api'
+
 function managedDir(name: string): string {
   return join(homedir(), '.axiom-agent', 'relay-managed', name)
 }
@@ -33,7 +35,7 @@ export async function ensureManagedCodexRelayConfig(
   const path = join(codexHome, 'config.toml')
   const { reasoningEffort, contextWindow } = overrides ?? {}
   const defaultModel = normalizeRelayModelOverride(overrides?.defaultModel)
-  const settings = ['model_provider = "relayx_api"']
+  const settings = [`model_provider = "${CODEX_RELAY_PROVIDER_ID}"`]
   if (defaultModel) {
     settings.push(`model = ${JSON.stringify(defaultModel)}`)
   }
@@ -45,7 +47,7 @@ export async function ensureManagedCodexRelayConfig(
   }
   const config = `${settings.join('\n')}
 
-[model_providers.relayx_api]
+[model_providers.${CODEX_RELAY_PROVIDER_ID}]
 name = "${RELAY_BRAND_NAME}"
 base_url = "${RELAY_CHANNEL_ENDPOINTS.codex.officialBaseUrl}"
 wire_api = "responses"

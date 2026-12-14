@@ -1,6 +1,7 @@
 import { deliverHostMcpServers } from '../../../mcp-servers/session-host-mcp-delivery'
 import { codexPooledRunOf } from '../../app-server/shared-servers/codex-shared-server-kept-runs'
 import { pinProviderRelayFront } from '../../../provider-relay/provider-relay-front-pins'
+import { CODEX_RELAY_PROVIDER_ID } from '../../../relay-keys/relay-managed-cli-configs'
 import { agentOwnMcpServerNames } from '../../../mcp-servers/agent-own-mcp-server-names'
 import { withSessionMcpToolsEnv } from '../../../mcp-servers/session-mcp-tools'
 import { pathEnvRelativeTo } from '../../../../shared/shell/command-resolution/node-cli-command-resolution'
@@ -111,10 +112,7 @@ async function readCodexStructuredInvocation(
 ): Promise<CodexStructuredInvocation> {
   const signal = resolutionSignal(deps.signal, deps.operation)
   assertStructuredAgentResolutionCurrent(deps.operation)
-  const base = await waitForPromiseWithSignal(
-    Promise.resolve(deps.resolveEnvironment?.()),
-    signal
-  )
+  const base = await waitForPromiseWithSignal(Promise.resolve(deps.resolveEnvironment?.()), signal)
   const relayLaunch = await waitForPromiseWithSignal(resolveLocalAgentRelayLaunch('codex'), signal)
   const environment = overlayAgentRelayEnvironment(base ?? process.env, relayLaunch.env)
   assertStructuredAgentResolutionCurrent(deps.operation)
@@ -261,7 +259,7 @@ export function codexStructuredLaunchPart(
             }
           : {}),
         ...(relayLaunch.managedCodexHome
-          ? { threadConfig: { ...threadConfig, model_provider: 'kvax_relay' } }
+          ? { threadConfig: { ...threadConfig, model_provider: CODEX_RELAY_PROVIDER_ID } }
           : threadConfig
             ? { threadConfig }
             : {}),

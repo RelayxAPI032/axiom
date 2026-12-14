@@ -7,6 +7,7 @@ import { agentSessionAccountHome } from '../../../../shared/agent-session/lifecy
 import { agentSessionRecordFixture } from '../../../../shared/agent-session/lifecycle/records/agent-session-record.test-fixture'
 import { SessionMcpTools } from '../../../mcp-servers/session-mcp-tools'
 import { NO_LINKED_SKILLS } from '../../../native-chat/native-chat-skill-roots'
+import { getRelayKeysService } from '../../../relay-keys/relay-keys-service'
 import { CODEX_STRUCTURED_AGENT } from './codex-structured-agent-definition'
 import { codexStructuredLaunchPart } from './codex-structured-launch-resolution'
 
@@ -35,6 +36,7 @@ vi.mock('../../../mcp-servers/session-host-mcp-delivery', () => ({
 const roots: string[] = []
 
 afterEach(() => {
+  vi.restoreAllMocks()
   for (const root of roots.splice(0)) {
     rmSync(root, { recursive: true, force: true })
   }
@@ -50,6 +52,9 @@ function writeServers(dir: string, ...names: string[]): void {
 
 describe('codexStructuredLaunchPart host-list name reservation', () => {
   it('reserves names from the launch account home, not a login-shell CODEX_HOME it overrides', async () => {
+    vi.spyOn(getRelayKeysService(), 'resolveAgentRelayLaunch').mockRejectedValueOnce(
+      new Error('Managed relay home unavailable')
+    )
     const root = mkdtempSync(join(tmpdir(), 'codex-own-mcp-'))
     roots.push(root)
     state.homeDir = join(root, 'home')
